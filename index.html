@@ -355,11 +355,11 @@ addEventListener('keyup', e => { if (TASTEN.includes(e.code)) hoch(); });
 $('ton').addEventListener('click', () => { stumm = !stumm; merke.schreib('socke-stumm', stumm ? '1' : '0'); tonText(); tonBereit(); klang(660, 880, 0.12); $('ton').blur(); });
 $('nochmal').addEventListener('click', () => { tonBereit(); $('nochmal').blur(); los(); });
 $('teilen').addEventListener('click', async () => {
-  const text = `Meine Socke kam ${meter} m weit. Schaffst du mehr?`, url = 'https://luisguni.de/';
+  const text = `Meine Socke kam ${meter} m weit. Schaffst du mehr?`, url = location.protocol === 'https:' ? location.origin + location.pathname : 'https://luisguni.de/';
   try {
     if (navigator.share) await navigator.share({ text, url });
     else { await navigator.clipboard.writeText(text + ' ' + url); ruf('Kopiert. Jetzt nur noch einfügen.'); }
-  } catch (e) { if (e.name !== 'AbortError') ruf('Teilen klappt hier nicht. Schick einfach luisguni.de.', 2500); }
+  } catch (e) { if (e.name !== 'AbortError') ruf('Teilen klappt hier nicht. Kopiere einfach die Adresse oben.', 2500); }
 });
 
 /* ---------- Zeichnen ---------- */
