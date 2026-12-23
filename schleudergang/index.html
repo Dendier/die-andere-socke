@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schleudergang</title>
+<meta name="description" content="Alle gegen alle an der Waschmaschine: klicken, ausbauen, Socken klauen. Jede Runde dauert fünf Minuten.">
+<meta property="og:title" content="Schleudergang">
+<meta property="og:description" content="Alle gegen alle an der Waschmaschine. Eine Runde dauert fünf Minuten.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#17525a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='4' width='52' height='56' rx='8' fill='%23fff3dc' stroke='%232a1b3d' stroke-width='4'/%3E%3Ccircle cx='32' cy='37' r='15' fill='%238ccbd3' stroke='%232a1b3d' stroke-width='4'/%3E%3Cpath d='M12 14h14' stroke='%23d9273f' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --tinte: #2a1b3d; --creme: #fff3dc; --rot: #d9273f; --gelb: #f7bd3b; --petrol: #17525a; --kachel: #2b7079; --hell: #8ccbd3; --blass: #f1dfbf;
+    --rund: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { font-family: var(--rund); font-weight: 700; color: var(--tinte); background: var(--petrol); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 4px solid var(--gelb); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  #raum { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(270px, 330px) 1fr minmax(290px, 360px); gap: 20px; padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    background:
+      linear-gradient(var(--tinte), var(--tinte)) 0 78% / 100% 5px no-repeat,
+      conic-gradient(var(--creme) 25%, #c9b99f 0 50%, var(--creme) 0 75%, #c9b99f 0) 0 100% / 90px 90px,
+      var(--petrol); background-clip: border-box; }
+  #raum::before { content: ""; position: absolute; inset: 0 0 21.5%; z-index: 0; background: repeating-linear-gradient(90deg, transparent 0 57px, rgba(23,82,90,.75) 57px 60px), repeating-linear-gradient(transparent 0 57px, rgba(23,82,90,.75) 57px 60px), var(--kachel); border-bottom: 5px solid var(--tinte); }
+  #raum > * { position: relative; z-index: 1; min-height: 0; min-width: 0; }
+
+  .kasten { background: var(--creme); border: 3px solid var(--tinte); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+  .kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 12px 16px 10px; border-bottom: 3px solid var(--tinte); }
+  h2 { font-size: 19px; font-weight: 900; }
+  .kopf small { font-size: 13px; font-weight: 600; opacity: .75; text-align: right; }
+
+  /* Rangliste */
+  #reihen { position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; }
+  .platz { position: absolute; left: 0; right: 0; height: 50px; display: grid; grid-template-columns: 26px 34px 1fr auto; align-items: center; gap: 6px; padding: 0 14px 0 10px; border: 0; background: none; text-align: left; transition: transform .45s cubic-bezier(.2,.9,.3,1); }
+  .platz b { font-weight: 900; font-size: 17px; text-align: center; }
+  .platz svg { width: 30px; height: 34px; }
+  .platz .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 1.15; }
+  .platz .name em { display: block; font-style: normal; font-weight: 600; font-size: 12px; opacity: .72; }
+  .platz .zahl { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .platz.ich { background: var(--gelb); cursor: default; }
+  .platz.ziel { background: #f6c7c0; box-shadow: inset 5px 0 0 var(--rot); }
+  .platz.weg { opacity: .5; }
+  #meldungen { border-top: 3px solid var(--tinte); padding: 9px 14px; height: 92px; font-size: 13px; font-weight: 600; line-height: 1.35; overflow: hidden; background: var(--blass); }
+  #meldungen p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #meldungen p.mich { color: #a8142b; font-weight: 800; }
+
+  /* Maschine */
+  #mitte { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; }
+  #vorrat { text-align: center; color: var(--creme); }
+  #vorrat strong { display: block; font-size: clamp(40px, 7.4vh, 76px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; -webkit-text-stroke: 9px var(--tinte); paint-order: stroke fill; }
+  #vorrat span { display: inline-block; margin-top: 8px; font-size: 16px; background: var(--tinte); border-radius: 999px; padding: 4px 14px; }
+  #vorrat.rosa span { background: #e2577a; }
+  #maschine { --b: min(62vh, 100%, 520px); width: var(--b); aspect-ratio: 1 / 1.13; flex: 0 1 auto; min-height: 0; background: var(--creme); border: 5px solid var(--tinte); border-radius: 26px; display: flex; flex-direction: column; align-items: center; box-shadow: inset -16px 0 0 #ecd9b6; margin-bottom: 1.2vh; }
+  #maschine.rosa { background: #f8c3cf; box-shadow: inset -16px 0 0 #ee9fb1; }
+  #maschine.laeuft { animation: ruckeln .16s linear infinite alternate; }
+  @keyframes ruckeln { from { transform: translate(-1px, 0); } to { transform: translate(1px, .6px); } }
+  .blende { width: 100%; height: 19%; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 7%; border-bottom: 5px solid var(--tinte); }
+  .fach { width: 24%; height: 52%; border: 4px solid var(--tinte); border-radius: 8px; background: var(--rot); position: relative; }
+  .fach::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 18%; height: 5px; border-radius: 3px; background: var(--tinte); }
+  #uhr { background: var(--tinte); color: var(--gelb); border-radius: 10px; padding: .12em .5em; font-size: clamp(22px, 4.4vh, 40px); font-weight: 900; font-variant-numeric: tabular-nums; }
+  #uhr.knapp { color: #ff8b7d; }
+  .regler { height: 62%; aspect-ratio: 1; border: 4px solid var(--tinte); border-radius: 50%; background: var(--hell); position: relative; }
+  .regler::after { content: ""; position: absolute; left: calc(50% - 3px); top: 6%; height: 42%; width: 6px; border-radius: 3px; background: var(--tinte); }
+  #luke { flex: 1; min-height: 0; aspect-ratio: 1; margin: 3.4% 0; padding: 0; border: 5px solid var(--tinte); border-radius: 50%; background: #b9c4cf; position: relative; transition: transform .07s; touch-action: none; }
+  #luke canvas { position: absolute; inset: 7%; width: 86%; height: 86%; border-radius: 50%; border: 5px solid var(--tinte); }
+  #luke.druck { transform: scale(.965); }
+
+  /* Laden */
+  #waren { flex: 1; overflow-y: auto; }
+  .ware { width: 100%; min-height: 62px; display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; padding: 7px 14px 7px 12px; border: 0; border-bottom: 2px solid rgba(42,27,61,.16); background: none; text-align: left; }
+  .ware svg { width: 46px; height: 46px; }
+  .ware .was { font-size: 16px; line-height: 1.2; } .ware .was small { display: block; font-size: 12.5px; font-weight: 600; opacity: .75; }
+  .ware .preis { font-size: 15px; font-weight: 900; border: 3px solid var(--tinte); border-radius: 999px; padding: 4px 11px; background: var(--gelb); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ware[aria-disabled="true"] .preis { background: none; border-color: rgba(42,27,61,.4); color: rgba(42,27,61,.72); }
+  .ware[aria-disabled="true"] svg { opacity: .55; }
+  .ware:not([aria-disabled="true"]):hover { background: var(--blass); }
+  .ware .n { font-weight: 900; }
+
+  /* Angriff */
+  #streiche { padding: 12px; border-top: 3px solid var(--tinte); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--blass); }
+  #streiche p { grid-column: 1 / -1; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .streich { position: relative; overflow: hidden; border: 3px solid var(--tinte); border-radius: 12px; background: var(--rot); color: var(--creme); padding: 8px 4px; font-size: 14px; line-height: 1.15; min-height: 56px; }
+  .streich small { display: block; font-size: 11.5px; font-weight: 600; }
+  .streich.netz { background: var(--petrol); }
+  .streich i { position: absolute; inset: 0; transform-origin: 0 50%; background: rgba(42,27,61,.62); pointer-events: none; }
+  .streich span { position: relative; }
+
+  /* Handy */
+  #reiter { display: none; }
+  @media (max-width: 940px) {
+    #raum { grid-template-columns: 1fr; grid-template-rows: minmax(0, 46fr) auto minmax(0, 54fr); gap: 0; padding: 0; background-position: 0 46%, 0 100%, 0 0; }
+    #raum::before { inset: 0 0 60%; }
+    #mitte { grid-row: 1; padding: max(8px, env(safe-area-inset-top)) 12px 8px; gap: 6px; }
+    #vorrat { display: flex; align-items: center; gap: 12px; } #vorrat strong { font-size: 34px; -webkit-text-stroke-width: 7px; } #vorrat span { margin: 0; font-size: 14px; }
+    #maschine { --b: min(38vh, 86vw); margin: 0; border-radius: 20px; }
+    #reiter { display: grid; grid-template-columns: 1fr 1fr; grid-row: 2; background: var(--tinte); padding: 4px 4px 0; gap: 4px; }
+    #reiter button { height: 46px; border: 0; border-radius: 12px 12px 0 0; background: #57456e; color: var(--creme); font-size: 16px; font-weight: 800; }
+    #reiter button[aria-selected="true"] { background: var(--creme); color: var(--tinte); }
+    .kasten { grid-row: 3; grid-column: 1; border-width: 0; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); }
+    .kasten .kopf { padding: 8px 14px; border-bottom-width: 2px; } .kasten h2 { font-size: 16px; }
+    #meldungen { height: 62px; padding: 6px 14px; }
+    #raum[data-reiter="laden"] #rang, #raum[data-reiter="rang"] #laden { visibility: hidden; }
+    #laden #streiche { display: none; } #rang #streiche { display: grid; padding: 8px; }
+  }
+
+  /* Überblendungen */
+  .schicht { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; background: rgba(23,82,90,.86); text-align: center; overflow-y: auto; }
+  h1 { font-size: clamp(38px, 10.4vw, 96px); font-weight: 900; line-height: 1; color: var(--creme); -webkit-text-stroke: .16em var(--tinte); paint-order: stroke fill; }
+  h1 span { display: inline-block; animation: schleudern 1.6s ease-in-out infinite; animation-delay: calc(var(--n) * 60ms); }
+  @keyframes schleudern { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-.12em) rotate(-9deg); } 40% { transform: translateY(.05em) rotate(7deg); } }
+  .zettel { background: var(--creme); border: 3px solid var(--tinte); border-radius: 18px; padding: 18px 22px; width: min(440px, 100%); font-size: 17px; font-weight: 600; line-height: 1.45; }
+  .wer { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 2px solid rgba(42,27,61,.2); text-align: left; }
+  .wer svg { width: 54px; height: 60px; flex: none; } .wer b { font-size: 20px; font-weight: 900; line-height: 1.15; flex: 1; }
+  .knopf { border: 3px solid var(--tinte); border-radius: 999px; background: var(--creme); min-height: 44px; padding: 0 18px; font-weight: 800; }
+  .knopf.gross { min-height: 60px; padding: 0 36px; font-size: 22px; background: var(--rot); color: var(--creme); }
+  .klein { font-size: 13px; font-weight: 600; color: var(--creme); max-width: 460px; line-height: 1.4; } .klein a { color: inherit; }
+  #ergebnis { font-size: clamp(30px, 6vw, 54px); font-weight: 900; color: var(--creme); line-height: 1.05; -webkit-text-stroke: 9px var(--tinte); paint-order: stroke fill; }
+  #treppe { display: flex; align-items: flex-end; justify-content: center; gap: 8px; width: min(480px, 100%); }
+  .stufe { flex: 1; min-width: 0; color: var(--creme); font-size: 14px; line-height: 1.2; }
+  .stufe svg { width: 62px; height: 70px; display: block; margin: 0 auto; } .stufe div { overflow-wrap: anywhere; min-height: 2.4em; display: grid; place-items: center; }
+  .stufe b { display: grid; place-items: center; border: 3px solid var(--tinte); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--gelb); color: var(--tinte); font-size: 30px; font-weight: 900; margin-top: 6px; }
+  .stufe:nth-child(1) b { height: 74px; background: #d5dde4; } .stufe:nth-child(2) b { height: 112px; } .stufe:nth-child(3) b { height: 52px; background: #dd9a62; }
+  #treppe + .zettel { margin-top: -18px; }
+  #kronen { list-style: none; padding: 0; text-align: left; font-size: 15px; } #kronen li { display: flex; justify-content: space-between; gap: 12px; }
+
+  #ton { position: fixed; z-index: 30; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: none; }
+  #flug { position: fixed; inset: 0; z-index: 10; width: 100%; height: 100%; pointer-events: none; }
+  #ruf { position: fixed; z-index: 15; left: 50%; top: 22px; transform: translate(-50%, -10px) rotate(-2deg); width: max-content; max-width: 88vw; background: var(--tinte); color: var(--creme); border-radius: 14px; padding: 10px 20px; font-size: 19px; font-weight: 800; text-align: center; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
+  #ruf.da { opacity: 1; transform: translate(-50%, 0) rotate(-2deg); } #ruf.schlecht { background: var(--rot); }
+  @media (max-width: 940px) { #ruf { top: 41%; font-size: 16px; } }
+  @media (max-height: 620px) and (min-width: 941px) { #meldungen { height: 54px; } .ware { min-height: 50px; } .ware svg { width: 36px; height: 36px; } }
+  @media (prefers-reduced-motion: reduce) { h1 span, #maschine.laeuft { animation: none; } .platz { transition: none; } }
+</style>
+</head>
+<body>
+<main id="raum" data-reiter="laden">
+  <section id="rang" class="kasten" aria-label="Rangliste">
+    <div class="kopf"><h2>Rangliste</h2><small id="online">verbinde …</small></div>
+    <div id="reihen"></div>
+    <div id="meldungen" aria-live="polite"></div>
+  </section>
+
+  <section id="mitte">
+    <div id="vorrat"><strong id="bank">0</strong><span id="rate">Socken im Korb</span></div>
+    <div id="maschine">
+      <div class="blende"><div class="fach"></div><div id="uhr" role="timer">5:00</div><div class="regler"></div></div>
+      <button id="luke" type="button" aria-label="Waschmaschine anklicken, um Socken zu waschen"><canvas id="trommel"></canvas></button>
+    </div>
+  </section>
+
+  <div id="reiter" role="tablist">
+    <button type="button" role="tab" data-r="laden" aria-selected="true">Ausbauen</button>
+    <button type="button" role="tab" data-r="rang" aria-selected="false">Gegner</button>
+  </div>
+
+  <section id="laden" class="kasten" aria-label="Ausbauen">
+    <div class="kopf"><h2>Ausbauen</h2><small>kostet Korb, nicht Rang</small></div>
+    <div id="waren"></div>
+    <div id="streiche">
+      <p id="zielname">Kein Ziel</p>
+      <button type="button" class="streich" data-s="m"><i></i><span>Möwe<small>klaut Socken</small></span></button>
+      <button type="button" class="streich" data-s="r"><i></i><span>Rotes Shirt<small>10 s halbes Tempo</small></span></button>
+      <button type="button" class="streich netz" data-s="n"><i></i><span>Netz<small>12 s Schutz</small></span></button>
+    </div>
+  </section>
+</main>
+
+<canvas id="flug"></canvas>
+<div id="ruf" role="status"></div>
+
+<div id="start" class="schicht">
+  <h1 aria-label="Schleudergang"></h1>
+  <div class="zettel">
+    <div class="wer"><span id="ichbild"></span><b id="ichname"></b><button id="wuerfeln" type="button" class="knopf">Anderer Name</button></div>
+    Klick auf die Waschmaschine, bau sie aus und klau den anderen die Socken. Alle spielen gleichzeitig. Wer nach viereinhalb Minuten vorn liegt, gewinnt.
+  </div>
+  <button id="mitmachen" type="button" class="knopf gross">Mitwaschen</button>
+  <p class="klein" id="hinweis">Dein Name wird gewürfelt, du brauchst kein Konto. Beim Mitmachen verbindet sich die Seite mit Firebase von Google und speichert dort eine zufällige Kennung und deinen Spielstand. Lieber allein? <a href="../">Die andere Socke</a></p>
+</div>
+
+<div id="ende" class="schicht" hidden>
+  <div id="ergebnis"></div>
+  <div id="treppe"></div>
+  <div class="zettel"><p id="bilanz"></p><ul id="kronen"></ul></div>
+  <p class="klein" id="weiter"></p>
+</div>
+
+<script type="module">
+/* Zugangsdaten des Online-Dienstes. Sie sind bei Firebase öffentlich, geschützt wird über die Datenbank-Regeln. null = nur Übungsmodus. */
+const FIREBASE = {
+  apiKey: 'AIzaSyBT5xDDt60S1YLKYdnjtoY4yuKWIbLqq0w',
+  authDomain: 'schleudergang-aac95.firebaseapp.com',
+  databaseURL: 'https://schleudergang-aac95-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'schleudergang-aac95',
+  appId: '1:652175003837:web:76b48a71d603125208a7d4'
+};
+
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, TINTE = '#2a1b3d', CREME = '#fff3dc', GELB = '#f7bd3b';
+const RUNDE = 300, SPIEL = 270; // Sekunden: Länge einer Runde, davon Spielzeit
+const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
+const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lies = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const merk = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const zahl = v => { v = Math.floor(v); return v < 1e6 ? v.toLocaleString('de-DE') : (v / 1e6).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Mio.'; };
+const wuerfel = (n, k = 0) => { let x = (n ^ (k * 374761393)) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); x = Math.imul(x ^ (x >>> 15), 2246822519); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+
+/* Namen gibt es nur zum Würfeln. So steht nie etwas Fremdes oder Persönliches auf der Seite. */
+const WIE = ['Flauschige', 'Schleudernde', 'Tropfende', 'Verfilzte', 'Gebügelte', 'Duftende', 'Einsame', 'Heimliche', 'Wilde', 'Knitterfreie', 'Müde', 'Rasende', 'Lauwarme', 'Gestreifte', 'Löchrige', 'Stolze', 'Schaumige', 'Listige', 'Klamme', 'Barfüßige', 'Gepunktete', 'Eilige', 'Mutige', 'Verdrehte'];
+const WAS = ['Socke', 'Ferse', 'Klammer', 'Trommel', 'Bürste', 'Seife', 'Schleuder', 'Strumpfhose', 'Fluse', 'Masche', 'Zehe', 'Wolle', 'Naht', 'Möwe', 'Leine', 'Pfütze', 'Wanne', 'Latzhose', 'Mütze', 'Schublade', 'Tante', 'Wade', 'Kapuze', 'Stricknadel'];
+const FARBEN = ['#d9273f', '#f08a2c', '#3f9c6d', '#2f7fc1', '#8a55b5', '#e2577a', '#1f9aa0', '#7a5a3c'];
+const name = p => WIE[p.a] + ' ' + WAS[p.b];
+const sockeSvg = f => `<svg viewBox="-22 -40 70 80" aria-hidden="true"><path d="M-15-34H15V0C16 10 42 6 42 22 42 34 32 35 24 35H0C-17 35-18 20-15 4Z" fill="${FARBEN[f]}" stroke="${TINTE}" stroke-width="4.5" stroke-linejoin="round"/><path d="M-13-26H13M-14 9H14" stroke="${CREME}" stroke-width="6"/><g fill="#fff" stroke="${TINTE}" stroke-width="2"><ellipse cx="-4" cy="-11" rx="6.5" ry="7.5"/><ellipse cx="9" cy="-11" rx="6.5" ry="7.5"/></g><g fill="${TINTE}"><circle cx="-2" cy="-10" r="3"/><circle cx="11" cy="-10" r="3"/></g></svg>`;
+
+const S = (inhalt) => `<svg viewBox="0 0 48 48" aria-hidden="true" stroke="${TINTE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${inhalt}</svg>`;
+const WAREN = [
+  { n: 'Wäscheklammer', p: 15, r: 0.6, t: 'hält fest', i: S(`<path d="M17 6h6v36h-6zM25 6h6v36h-6z" fill="${GELB}"/><path d="M14 22h20" />`) },
+  { n: 'Oma strickt', p: 110, r: 4.5, t: 'und strickt', i: S(`<path d="M8 8l22 26M40 8L20 34" fill="none"/><circle cx="25" cy="30" r="13" fill="#e2577a"/><path d="M14 26q11-6 22 6M17 38q6-14 17-15" fill="none"/>`) },
+  { n: 'Trockner', p: 700, r: 24, t: 'macht warm', i: S(`<rect x="7" y="5" width="34" height="38" rx="5" fill="#d5dde4"/><circle cx="24" cy="28" r="10" fill="#f08a2c"/><path d="M12 12h9"/>`) },
+  { n: 'Waschsalon', p: 4200, r: 125, t: 'rund um die Uhr', i: S(`<path d="M6 20h36v23H6z" fill="#8ccbd3"/><path d="M4 20l5-13h30l5 13z" fill="#d9273f"/><circle cx="16" cy="32" r="6" fill="#fff"/><circle cx="32" cy="32" r="6" fill="#fff"/>`) },
+  { n: 'Sockenfabrik', p: 26000, r: 650, t: 'mit Schichtbetrieb', i: S(`<path d="M5 43V22l11 7v-7l11 7v-7l8 5V7h7v36z" fill="#b75d78"/><path d="M12 36h4M22 36h4M32 36h4"/>`) },
+  { n: 'Sockenplanet', p: 170000, r: 3600, t: 'ganz aus Wolle', i: S(`<circle cx="24" cy="24" r="13" fill="#8a55b5"/><path d="M14 18h20M12 25h24" stroke="#fff3dc"/><ellipse cx="24" cy="25" rx="21" ry="6" fill="none" transform="rotate(-18 24 25)"/>`) },
+  { n: 'Weichspüler', klick: true, i: S(`<path d="M15 16h18l3 8v19H12V24z" fill="#2f7fc1"/><path d="M19 6h10v10H19z" fill="#fff3dc"/><path d="M18 32h12" stroke="#fff3dc"/>`) }
+];
+const preis = i => WAREN[i].klick ? 60 * 6 ** Z.klick : Math.ceil(WAREN[i].p * 1.17 ** Z.n[i]);
+
+/* ---------- Verbindung: Firebase, zum Testen zwischen Tabs, oder allein ---------- */
+async function netzFirebase(cfg) {
+  const v = 'https://www.gstatic.com/firebasejs/12.10.0/firebase-';
+  const [{ initializeApp }, A, D] = await Promise.all([import(v + 'app.js'), import(v + 'auth.js'), import(v + 'database.js')]);
+  const app = initializeApp(cfg), { user } = await A.signInAnonymously(A.getAuth(app)), db = D.getDatabase(app), uid = user.uid;
+  let versatz = 0, ab = [];
+  await new Promise(ok => { D.onValue(D.ref(db, '.info/serverTimeOffset'), s => { versatz = s.val() || 0; ok(); }); setTimeout(ok, 3000); });
+  // Alte Runden räumt jeder Besucher ein bisschen mit auf
+  D.get(D.query(D.ref(db, 'runden'), D.orderByKey(), D.limitToFirst(3))).then(s => s.forEach(r => {
+    if ((+r.key + 13) * RUNDE * 1000 > Date.now() + versatz) return;
+    for (const art of ['spieler', 'ereignisse']) for (const k in r.child(art).val() || {}) D.remove(D.ref(db, `runden/${r.key}/${art}/${k}`)).catch(() => {});
+  })).catch(() => {});
+  return {
+    art: 'online', uid, jetzt: () => Date.now() + versatz,
+    hoere(rid, wieder) {
+      ab.forEach(f => f()); let sp = {}, er = {};
+      ab = [D.onValue(D.ref(db, `runden/${rid}/spieler`), s => { sp = s.val() || {}; wieder(sp, er); }), D.onValue(D.ref(db, `runden/${rid}/ereignisse`), s => { er = s.val() || {}; wieder(sp, er); })];
+    },
+    schreib: (rid, w) => D.set(D.ref(db, `runden/${rid}/spieler/${uid}`), { ...w, r: rid, z: D.serverTimestamp() }),
+    streich: (rid, k, e) => D.set(D.ref(db, `runden/${rid}/ereignisse/${k}`), { ...e, r: rid, z: D.serverTimestamp() }),
+    async krone(rid, w) { const r = D.ref(db, 'kronen/' + uid), alt = (await D.get(r)).val(); if (!alt || alt.r < rid) await D.set(r, { ...w, k: (alt?.k || 0) + 1, r: rid }); },
+    async kronen() { const s = await D.get(D.query(D.ref(db, 'kronen'), D.orderByChild('k'), D.limitToLast(5))), l = []; s.forEach(e => { l.unshift({ ...e.val(), id: e.key }); }); return l; }
+  };
+}
+function netzTabs() { // nur auf localhost: jeder Tab ist ein eigener Spieler
+  const uid = sessionStorage.uid ||= 'tab' + Math.random().toString(36).slice(2, 9), kanal = new BroadcastChannel('schleuder');
+  const alles = () => lies('schleuder-test', { runden: {}, kronen: {} });
+  let rid = 0, wieder = () => {};
+  const melde = () => { const r = alles().runden[rid] || {}; wieder(r.spieler || {}, r.ereignisse || {}); };
+  const aendere = f => { const a = alles(); f(a); for (const k in a.runden) if (+k < rid - 2) delete a.runden[k]; merk('schleuder-test', a); kanal.postMessage(1); melde(); };
+  const runde = (a, r) => (a.runden[r] ||= { spieler: {}, ereignisse: {} });
+  kanal.onmessage = melde;
+  return {
+    art: 'test', uid, jetzt: () => Date.now() + (window.__versatz || 0), hoere(r, w) { rid = r; wieder = w; melde(); },
+    schreib: async (r, w) => aendere(a => { runde(a, r).spieler[uid] = { ...w, z: Date.now() + (window.__versatz || 0) }; }),
+    streich: async (r, k, e) => aendere(a => { runde(a, r).ereignisse[k] = { ...e, z: Date.now() + (window.__versatz || 0) }; }),
+    krone: async (r, w) => aendere(a => { const alt = a.kronen[uid]; if (!alt || alt.r < r) a.kronen[uid] = { ...w, k: (alt?.k || 0) + 1, r }; }),
+    kronen: async () => Object.entries(alles().kronen).map(([id, w]) => ({ ...w, id })).sort((x, y) => y.k - x.k).slice(0, 5)
+  };
+}
+function netzAllein() {
+  let er = {}, wieder = () => {};
+  return { art: 'allein', uid: 'ich', jetzt: () => Date.now(), hoere(r, w) { er = {}; wieder = w; w({}, er); }, schreib: async () => {}, streich: async (r, k, e) => { er[k] = { ...e, z: Date.now() }; wieder({}, er); }, krone: async () => {}, kronen: async () => [] };
+}
+
+/* ---------- Spielzustand ---------- */
+let netz = null, dabei = false, rid = 0, Z = null, spieler = {}, ereignisse = {}, zielId = null, abgerechnet = false, zeigAn = {}, eigeneWahl = false;
+let ich = lies('schleuder-ich', null) || { a: Math.floor(Math.random() * 24), b: Math.floor(Math.random() * 24), f: Math.floor(Math.random() * 8) };
+const neuZ = () => ({ rid, verdient: 0, bank: 0, n: [0, 0, 0, 0, 0, 0], klick: 0, weg: [], netz: 0, netzAb: 0, streichAb: 0, botEr: {} });
+const sek = () => (netz.jetzt() / 1000) % RUNDE;
+const laeuft = () => netz && dabei && Z && sek() < SPIEL;
+const rosa = () => alleEr().some(([, e]) => e.an === netz.uid && e.t === 'r' && !e.x && netz.jetzt() - e.z < 10000);
+const alleEr = () => Object.entries({ ...ereignisse, ...(Z?.botEr || {}) });
+const proSek = () => Z.n.reduce((s, a, i) => s + a * WAREN[i].r, 0);
+const proKlick = () => 2 ** Z.klick + proSek() * 0.03;
+function bilanz(id) { let s = 0; for (const [, e] of alleEr()) if (e.t === 'm' && !e.x) { if (e.v === id) s += e.m; if (e.an === id) s -= e.m; } return s; }
+const meinStand = () => Math.max(0, Math.floor(Z.verdient + bilanz(netz.uid)));
+
+/* Bots füllen auf, solange weniger als vier da sind. Ihr Stand folgt aus Rundennummer und Uhrzeit, deshalb sehen alle dieselben. */
+function bots() {
+  const andere = Object.entries(spieler).filter(([k, p]) => k !== netz.uid && netz.jetzt() - p.z < 45000).length, l = [];
+  for (let i = 0; i < 3 - andere; i++) {
+    const w = k => wuerfel(rid, i * 10 + k), t = Math.min(sek(), SPIEL), id = 'bot' + i;
+    const roh = (30000 + w(1) ** 2 * 190000) * (t / SPIEL) ** (2.8 + w(2) * 0.7) + t * 2;
+    l.push({ id, a: Math.floor(w(3) * 24), b: Math.floor(w(4) * 24), f: Math.floor(w(5) * 8), p: Math.max(0, Math.floor(roh + bilanz(id))), bot: true });
+  }
+  return l;
+}
+function liste() {
+  const l = Object.entries(spieler).filter(([k]) => k !== netz.uid).map(([id, p]) => ({ ...p, id, weg: netz.jetzt() - p.z > 15000 }));
+  if (Z) l.push({ ...ich, id: netz.uid, p: meinStand(), s: Z.netz, ich: true });
+  return l.concat(bots()).sort((x, y) => y.p - x.p || (x.id < y.id ? -1 : 1));
+}
+const wer = id => id === netz.uid ? 'Du' : (liste().find(p => p.id === id) ? name(liste().find(p => p.id === id)) : 'Jemand');
+
+function neueRunde() {
+  rid = Math.floor(netz.jetzt() / 1000 / RUNDE); spieler = {}; ereignisse = {}; zeigAn = {}; abgerechnet = false; zielId = null; eigeneWahl = false; gesehen.clear(); $('meldungen').textContent = '';
+  const alt = lies('schleuder-stand-' + netz.uid, null); Z = alt && alt.rid === rid ? alt : null;
+  netz.hoere(rid, (sp, er) => { spieler = sp; ereignisse = er; pruefeEreignisse(); });
+  $('ende').hidden = true;
+  if (dabei) einsteigen();
+}
+function einsteigen() {
+  if (Z || sek() >= SPIEL) return;
+  Z = neuZ(); Z.streichAb = netz.jetzt() + 20000;
+  // Wer später kommt, bekommt etwas Vorsprung geschenkt
+  const l = Object.entries(spieler).filter(([k]) => k !== netz.uid).map(([, p]) => p.p).concat(bots().map(b => b.p));
+  if (sek() > 15 && l.length) { const g = Math.floor(l.reduce((a, b) => a + b, 0) / l.length * 0.5); Z.verdient = Z.bank = g; if (g > 20) ruf(`Startgeschenk: ${zahl(g)} Socken`); }
+  sende();
+}
+let gesendet = 0;
+function sende() { gesendet = performance.now(); merk('schleuder-stand-' + netz.uid, Z); netz.schreib(rid, { ...ich, p: meinStand(), s: Z.netz }).catch(() => {}); }
+
+const gesehen = new Set();
+function pruefeEreignisse() {
+  if (!Z) return;
+  for (const [k, e] of alleEr().sort((x, y) => x[1].z - y[1].z)) {
+    if (gesehen.has(k)) continue; gesehen.add(k);
+    const mich = e.an === netz.uid, vonMir = e.v === netz.uid, frisch = netz.jetzt() - e.z < 6000;
+    if (mich && !Z.weg.includes(k)) { Z.weg.push(k); if (e.t === 'm' && !e.x) Z.bank = Math.max(0, Z.bank - e.m); if (frisch) getroffen(e); }
+    const an = mich ? 'dir' : wer(e.an), von = wer(e.v), p = document.createElement('p');
+    p.textContent = e.x ? `${an === 'dir' ? 'Dein Netz' : 'Das Netz von ' + an} hält ${vonMir ? 'dich' : von} ab.` : e.t === 'm' ? `${von} ${vonMir ? 'klaust' : 'klaut'} ${an} ${zahl(e.m)} Socken.` : `${von} ${vonMir ? 'steckst' : 'steckt'} ${an} ein rotes Shirt in die Wäsche.`;
+    if (mich) p.className = 'mich'; $('meldungen').prepend(p); while ($('meldungen').children.length > 5) $('meldungen').lastChild.remove();
+  }
+}
+function getroffen(e) {
+  if (e.x) { ruf('Dein Netz hat gehalten!'); klang(300, 900, 0.2); return; }
+  ruf(e.t === 'm' ? `${wer(e.v)} klaut dir ${zahl(e.m)} Socken!` : `${wer(e.v)}: rotes Shirt! Alles rosa, halbes Tempo.`, true);
+  klang(e.t === 'm' ? 900 : 260, e.t === 'm' ? 420 : 90, 0.35, 'sawtooth', 0.07); if (e.t === 'm') moewenflug(false);
+}
+function streich(art) {
+  if (!laeuft()) return; const t = netz.jetzt();
+  if (art === 'n') { if (t < Z.netzAb) return; Z.netz = t + 12000; Z.netzAb = t + 45000; klang(400, 800, 0.2); ruf('Netz gespannt, 12 Sekunden Schutz.'); sende(); return; }
+  if (t < Z.streichAb) return;
+  const ziel = liste().find(p => p.id === zielId && !p.ich); if (!ziel) return;
+  const nr = Object.keys(ereignisse).filter(k => k.startsWith(netz.uid + '_')).length; if (nr > 11) { ruf('Für diese Runde sind alle Möwen weg.'); return; }
+  const x = (ziel.s || 0) > t, m = art === 'm' && !x ? Math.floor(Math.min(ziel.p * 0.08, meinStand() * 0.2 + 50)) : 0;
+  Z.streichAb = t + 22000; if (m) Z.bank += m;
+  netz.streich(rid, netz.uid + '_' + nr, { v: netz.uid, an: ziel.id, t: art, m, x }).catch(() => { if (m) Z.bank = Math.max(0, Z.bank - m); ruf('Hat nicht geklappt, Verbindung weg?', true); });
+  if (x) ruf(`${name(ziel)} hat ein Netz gespannt.`, true); else ruf(art === 'm' ? `+${zahl(m)} Socken von ${name(ziel)}` : `${name(ziel)} wäscht jetzt rosa.`);
+  if (art === 'm') moewenflug(true); klang(700, 1100, 0.16);
+}
+function botAngriffe() { // Bots klauen nur bei dir und nur, wenn du vor ihnen liegst
+  const t = sek(), l = bots();
+  l.forEach((b, i) => { for (let j = 0; j < 4; j++) {
+    const k = `b${i}_${j}`, wann = 55 + j * 58 + i * 19 + wuerfel(rid, 70 + i * 5 + j) * 12;
+    if (t < wann || t > wann + 3 || Z.botEr[k] || meinStand() < b.p) continue;
+    const x = Z.netz > netz.jetzt(), rot = wuerfel(rid, 90 + i * 5 + j) < 0.35;
+    Z.botEr[k] = { v: b.id, an: netz.uid, t: rot ? 'r' : 'm', m: rot || x ? 0 : Math.floor(meinStand() * 0.05), x, z: netz.jetzt() }; pruefeEreignisse();
+  } });
+}
+async function abrechnen() {
+  abgerechnet = true; const l = liste(), platz = l.findIndex(p => p.ich) + 1, echte = Object.keys(spieler).filter(k => k !== netz.uid).length;
+  $('ergebnis').textContent = !platz ? 'Der Waschgang ist durch' : platz === 1 ? 'Gewonnen!' : `Platz ${platz} von ${l.length}`;
+  $('treppe').innerHTML = ''; for (const i of [1, 0, 2]) { const p = l[i]; if (!p) continue; const d = document.createElement('div'); d.className = 'stufe'; d.innerHTML = sockeSvg(p.f) + '<div></div><b></b>'; d.children[1].textContent = p.ich ? 'Du' : name(p) + (p.bot ? ' (Bot)' : ''); d.children[2].textContent = i + 1; $('treppe').append(d); }
+  const sieg = platz === 1 && echte > 0;
+  $('bilanz').textContent = !platz ? '' : `Du hast ${zahl(meinStand())} Socken gewaschen.` + (sieg ? ' Dafür gibt es eine Krone.' : platz === 1 ? ' Kronen gibt es nur gegen echte Gegner. Hol Freunde dazu!' : '');
+  $('kronen').innerHTML = ''; $('ende').hidden = false; [523, 659, 784].forEach((f, i) => klang(f, f, 0.25, 'triangle', 0.13, i * 0.12));
+  try {
+    if (sieg) await netz.krone(rid, ich);
+    const k = await netz.kronen(); if (k.length) { const t = document.createElement('li'); t.innerHTML = '<b>Meiste Kronen</b>'; $('kronen').append(t); }
+    for (const p of k) { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = p.id === netz.uid ? 'Du' : name(p); b.textContent = p.k; li.append(a, b); $('kronen').append(li); }
+  } catch {}
+}
+
+/* ---------- Bedienung ---------- */
+let ac = null;
+function klang(f1, f2, d, art = 'triangle', laut = 0.12, spaeter = 0) {
+  if (!ac) return; const t = ac.currentTime + spaeter, o = ac.createOscillator(), g = ac.createGain();
+  o.type = art; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+}
+function ruf(text, schlecht = false) { const r = $('ruf'); r.textContent = text; r.className = 'da' + (schlecht ? ' schlecht' : ''); clearTimeout(ruf.t); ruf.t = setTimeout(() => { r.className = schlecht ? 'schlecht' : ''; }, 2000); }
+let klicks = [];
+function klick(x, y) {
+  if (!laeuft()) return; const t = performance.now(); klicks = klicks.filter(k => t - k < 1000); if (klicks.length >= 16) return; klicks.push(t);
+  const w = proKlick() * (rosa() ? 0.5 : 1); Z.verdient += w; Z.bank += w;
+  $('luke').classList.add('druck'); setTimeout(() => $('luke').classList.remove('druck'), 70);
+  flug.push({ art: 'text', x: x + (Math.random() - 0.5) * 40, y: y - 20, vx: 0, vy: -110, t: 0.8, s: '+' + (w < 10 ? w.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : zahl(w)) });
+  if (!ruhig && flug.length < 60) flug.push({ art: 'socke', x, y, vx: (Math.random() - 0.5) * 520, vy: -380 - Math.random() * 260, d: 0, w: (Math.random() - 0.5) * 14, t: 1.2, f: FARBEN[Math.floor(Math.random() * 8)] });
+  stoss = 1; klang(300 + Math.random() * 90, 520, 0.06, 'triangle', 0.07);
+}
+$('luke').addEventListener('pointerdown', e => { e.preventDefault(); klick(e.clientX, e.clientY); });
+$('luke').addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); if (e.repeat) return; const r = $('luke').getBoundingClientRect(); klick(r.x + r.width / 2, r.y + r.height / 2); } });
+function kaufe(i) {
+  if (!laeuft()) return; const p = preis(i); if (Z.bank < p) return;
+  Z.bank -= p; if (WAREN[i].klick) Z.klick++; else Z.n[i]++; klang(520, 1040, 0.12, 'square', 0.04); zeigeLaden();
+}
+WAREN.forEach((w, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'ware'; b.innerHTML = `${w.i}<span class="was"><span class="n"></span><small></small></span><span class="preis"></span>`;
+  b.addEventListener('click', () => kaufe(i)); $('waren')[w.klick ? 'prepend' : 'append'](b); w.b = b;
+});
+function zeigeLaden() {
+  WAREN.forEach((w, i) => {
+    const a = Z ? (w.klick ? Z.klick : Z.n[i]) : 0, p = Z ? preis(i) : w.p || 60, [na, kl, pr] = [w.b.querySelector('.n'), w.b.querySelector('small'), w.b.querySelector('.preis')];
+    setze(na, w.n + (a ? ` × ${a}` : '')); setze(kl, w.klick ? 'verdoppelt deine Klicks' : `${w.t}, +${w.r.toLocaleString('de-DE')}/s`); setze(pr, zahl(p));
+    const zu = String(!laeuft() || Z.bank < p); if (w.b.getAttribute('aria-disabled') !== zu) w.b.setAttribute('aria-disabled', zu);
+  });
+}
+const setze = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+const streichKnoepfe = [...document.querySelectorAll('.streich')]; streichKnoepfe.forEach(b => b.addEventListener('click', () => streich(b.dataset.s)));
+document.querySelectorAll('#reiter button').forEach(b => b.addEventListener('click', () => { $('raum').dataset.reiter = b.dataset.r; document.querySelectorAll('#reiter button').forEach(x => x.setAttribute('aria-selected', String(x === b))); ordne(); }));
+/* Auf dem Handy gehören die Streiche zur Gegnerliste */
+const schmal = matchMedia('(max-width: 940px)');
+function ordne() { (schmal.matches ? $('rang') : $('laden')).append($('streiche')); } schmal.addEventListener('change', ordne); ordne();
+
+const reihen = new Map();
+function zeigeRang() {
+  const l = liste(), t = netz.jetzt();
+  if (!eigeneWahl || !l.some(p => p.id === zielId && !p.ich)) { const i = l.findIndex(p => p.ich); zielId = (l[i - 1] || l[i + 1] || {}).id ?? null; eigeneWahl = false; }
+  const da = new Set();
+  l.forEach((p, i) => {
+    da.add(p.id); let r = reihen.get(p.id);
+    if (!r) { r = document.createElement('button'); r.type = 'button'; r.innerHTML = '<b></b><span></span><span class="name"><span></span><em></em></span><span class="zahl"></span>'; r.children[1].innerHTML = sockeSvg(p.f); r.addEventListener('click', () => { if (p.id !== netz.uid) { zielId = p.id; eigeneWahl = true; zeigeRang(); } }); $('reihen').append(r); reihen.set(p.id, r); }
+    const v = zeigAn[p.id] = p.ich ? p.p : (zeigAn[p.id] ?? p.p) + (p.p - (zeigAn[p.id] ?? p.p)) * 0.35;
+    r.className = 'platz' + (p.ich ? ' ich' : p.id === zielId ? ' ziel' : '') + (p.weg ? ' weg' : ''); r.style.transform = `translateY(${i * 50}px)`;
+    setze(r.children[0], String(i + 1)); setze(r.children[2].children[0], p.ich ? 'Du' : name(p)); setze(r.children[3], zahl(v));
+    setze(r.children[2].children[1], (p.s || 0) > t ? 'hat ein Netz' : p.ich ? name(p) : p.bot ? 'Bot' : p.weg ? 'nicht mehr da' : p.id === zielId ? 'dein Ziel' : 'spielt mit');
+  });
+  for (const [k, r] of reihen) if (!da.has(k)) { r.remove(); reihen.delete(k); }
+  const z = l.find(p => p.id === zielId); setze($('zielname'), z ? `Ziel: ${name(z)}` : 'Kein Ziel');
+  const echte = Object.values(spieler).filter(p => t - p.z < 15000).length;
+  setze($('online'), netz.art === 'allein' ? 'Übung gegen Bots' : `${Math.max(echte, Z ? 1 : 0)} online`);
+}
+function zeigeStreiche() {
+  const t = netz.jetzt(); streichKnoepfe.forEach(b => {
+    const n = b.dataset.s === 'n', rest = Z ? (n ? Z.netzAb : Z.streichAb) - t : 0, voll = n ? 45000 : 22000, v = laeuft() ? klemm(rest / voll, 0, 1) : 1;
+    b.firstElementChild.style.transform = `scaleX(${v})`; b.setAttribute('aria-disabled', String(v > 0));
+  });
+}
+function werBinIch() { $('ichbild').innerHTML = sockeSvg(ich.f); $('ichname').textContent = name(ich); }
+$('wuerfeln').addEventListener('click', () => { ich = { a: Math.floor(Math.random() * 24), b: Math.floor(Math.random() * 24), f: Math.floor(Math.random() * 8) }; werBinIch(); });
+$('mitmachen').addEventListener('click', async () => {
+  const A = window.AudioContext || window.webkitAudioContext; if (A && !ac) ac = new A();
+  merk('schleuder-ich', ich); $('mitmachen').disabled = true; setze($('mitmachen'), 'Verbinde …');
+  if (!await verbinde()) return;
+  dabei = true; $('start').hidden = true; einsteigen(); $('luke').focus({ preventScroll: true });
+});
+werBinIch(); [...'Schleudergang'].forEach((b, i) => { const s = document.createElement('span'); s.textContent = b; s.style.setProperty('--n', i); s.setAttribute('aria-hidden', 'true'); document.querySelector('h1').append(s); });
+
+/* ---------- Bild: Trommel und fliegende Teile ---------- */
+const tc = $('trommel').getContext('2d'), fc = $('flug').getContext('2d'); let D = 1, flug = [], stoss = 0, dreh = 0;
+function groesse() { D = Math.min(devicePixelRatio || 1, 2); const r = $('trommel').getBoundingClientRect(); $('trommel').width = $('trommel').height = Math.max(2, Math.round(r.width * D)); $('flug').width = innerWidth * D; $('flug').height = innerHeight * D; }
+new ResizeObserver(groesse).observe($('luke')); addEventListener('resize', groesse); groesse();
+const pfad = new Path2D('M-15-34H15V0C16 10 42 6 42 22 42 34 32 35 24 35H0C-17 35-18 20-15 4Z');
+function malSocke(c, x, y, d, g, f) { c.save(); c.translate(x, y); c.rotate(d); c.scale(g, g); c.fillStyle = f; c.fill(pfad); c.fillStyle = CREME; c.fillRect(-13, -28, 26, 7); c.fillRect(-14, 6, 27, 6); c.strokeStyle = TINTE; c.lineWidth = 4.5; c.lineJoin = 'round'; c.stroke(pfad); c.restore(); }
+const inhalt = Array.from({ length: 24 }, (_, i) => ({ x: (Math.random() - 0.5), y: Math.random() * 0.6, vx: 0, vy: 0, d: Math.random() * TAU, w: 0, f: FARBEN[i % 8] }));
+function moewenflug(hin) { const r = $('luke').getBoundingClientRect(); flug.push({ art: 'moewe', x: hin ? r.x + r.width / 2 : -60, y: r.y + r.height * 0.3, vx: hin ? -innerWidth * 0.5 : innerWidth * 0.7, vy: hin ? -120 : 40, t: 2.2, zeit: 0 }); }
+function malMoewe(c, x, y, r, z) { const s = Math.sin(z * 14) * 16; c.save(); c.translate(x, y); if (r > 0) c.scale(-1, 1); c.scale(1.5, 1.5); c.lineJoin = 'round'; c.strokeStyle = TINTE; c.lineWidth = 3; const t = f => { c.fillStyle = f; c.fill(); c.stroke(); };
+  c.beginPath(); c.ellipse(0, 0, 25, 13, 0, 0, TAU); t('#fff'); c.beginPath(); c.arc(-22, -8, 10, 0, TAU); t('#fff'); c.beginPath(); c.moveTo(-31, -10); c.lineTo(-46, -5); c.lineTo(-31, -3); c.closePath(); t(GELB); c.fillStyle = TINTE; c.beginPath(); c.arc(-25, -10, 2.2, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(-8, -4); c.quadraticCurveTo(6, -30 - s, 30, -22 - s); c.quadraticCurveTo(20, -4, 10, 0); c.closePath(); t('#c4d0da'); c.restore(); }
+function male(dt) {
+  const G = $('trommel').width / 2, sp = Z ? proSek() : 0, tempo = laeuft() ? klemm(1.2 + Math.log10(1 + sp) * 1.9, 1.2, 8) + stoss * 3 : 0.3, viele = Z ? klemm(5 + Math.floor(Math.log2(1 + sp) * 1.7), 5, 24) : 6;
+  stoss = Math.max(0, stoss - dt * 4); dreh += tempo * dt; const pink = Z && laeuft() && rosa();
+  tc.setTransform(G, 0, 0, G, G, G); const g = tc.createRadialGradient(0, -0.2, 0.1, 0, 0, 1.05); g.addColorStop(0, pink ? '#f7b3c4' : '#5d8f9a'); g.addColorStop(1, pink ? '#b8486a' : '#1d3b4a'); tc.fillStyle = g; tc.fillRect(-1, -1, 2, 2);
+  tc.fillStyle = 'rgba(42,27,61,.35)'; for (let r = 0; r < 3; r++) for (let i = 0; i < 6 + r * 6; i++) { const a = dreh + i / (6 + r * 6) * TAU; tc.beginPath(); tc.arc(Math.cos(a) * (0.3 + r * 0.28), Math.sin(a) * (0.3 + r * 0.28), 0.028, 0, TAU); tc.fill(); }
+  for (let i = 0; i < viele; i++) {
+    const s = inhalt[i]; s.vy += 4.2 * dt; s.x += s.vx * dt; s.y += s.vy * dt; const d = Math.hypot(s.x, s.y);
+    if (d > 0.74) { const nx = s.x / d, ny = s.y / d; s.x = nx * 0.74; s.y = ny * 0.74; const r = s.vx * nx + s.vy * ny; if (r > 0) { s.vx -= r * nx * 1.25; s.vy -= r * ny * 1.25; } const z = Math.min(1, dt * 7); s.vx += (-ny * tempo * 0.5 - s.vx) * z; s.vy += (nx * tempo * 0.5 - s.vy) * z; s.w = tempo * 0.8; }
+    s.d += s.w * dt; malSocke(tc, s.x, s.y, s.d, 0.0062, pink ? '#ef8aa6' : s.f);
+  }
+  const w = 0.62 - Math.min(0.2, sp / 40000); tc.fillStyle = 'rgba(160,220,230,.3)'; tc.beginPath(); tc.moveTo(-1, 1); for (let x = -1; x <= 1.01; x += 0.1) tc.lineTo(x, w + Math.sin(x * 6 + dreh * 1.4) * 0.035); tc.lineTo(1, 1); tc.fill();
+  tc.strokeStyle = 'rgba(255,255,255,.5)'; tc.lineWidth = 0.055; tc.lineCap = 'round'; tc.beginPath(); tc.arc(0, 0, 0.84, 3.5, 4.25); tc.stroke();
+
+  fc.setTransform(D, 0, 0, D, 0, 0); fc.clearRect(0, 0, innerWidth, innerHeight);
+  for (const p of flug) {
+    p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; fc.globalAlpha = klemm(p.t * 3, 0, 1);
+    if (p.art === 'text') { fc.font = '900 26px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'; fc.textAlign = 'center'; fc.lineWidth = 6; fc.lineJoin = 'round'; fc.strokeStyle = TINTE; fc.fillStyle = CREME; fc.strokeText(p.s, p.x, p.y); fc.fillText(p.s, p.x, p.y); }
+    else if (p.art === 'socke') { p.vy += 1300 * dt; p.d += p.w * dt; malSocke(fc, p.x, p.y, p.d, 0.55, p.f); }
+    else { p.zeit += dt; malMoewe(fc, p.x, p.y, p.vx, p.zeit); }
+  }
+  fc.globalAlpha = 1; flug = flug.filter(p => p.t > 0);
+}
+
+/* ---------- Takt ---------- */
+let vorher = 0, anzeige = 0, rechnen = 0;
+function rechne() { // läuft auch in versteckten Tabs weiter, nur seltener
+  if (!netz) return; const t = netz.jetzt(), r = Math.floor(t / 1000 / RUNDE); if (r !== rid) { neueRunde(); rechnen = 0; }
+  const s = sek();
+  if (Z && dabei) {
+    const ende = (rid * RUNDE + SPIEL) * 1000, bis = Math.min(t, ende);
+    if (rechnen && bis > rechnen) { const w = proSek() * (rosa() ? 0.5 : 1) * Math.min(60, (bis - rechnen) / 1000); Z.verdient += w; Z.bank += w; }
+    rechnen = bis; if (s < SPIEL) { botAngriffe(); if (performance.now() - gesendet > 2000) sende(); } else if (!Z.schluss) { Z.schluss = true; sende(); }
+  }
+  if (dabei && s > SPIEL + 2.5 && !abgerechnet) abrechnen();
+}
+setInterval(rechne, 500);
+function takt(ms) {
+  const dt = Math.min(0.05, (ms - vorher) / 1000 || 0); vorher = ms; rechne(); male(dt);
+  if (netz && ms - anzeige > 120) {
+    anzeige = ms; const s = sek(), rest = Math.max(0, Math.ceil(SPIEL - s)), an = !!laeuft();
+    setze($('uhr'), `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`); $('uhr').classList.toggle('knapp', rest <= 20);
+    setze($('bank'), zahl(Z ? Z.bank : 0)); const ro = an && rosa(); setze($('rate'), !Z ? 'Socken im Korb' : ro ? 'Rosa! Halbes Tempo' : `im Korb, +${proSek().toLocaleString('de-DE', { maximumFractionDigits: 1 })}/s`);
+    $('vorrat').classList.toggle('rosa', !!ro); $('maschine').classList.toggle('rosa', !!ro); $('maschine').classList.toggle('laeuft', an && proSek() > 0);
+    zeigeRang(); zeigeLaden(); zeigeStreiche();
+    setze($('weiter'), `Der nächste Waschgang startet in ${Math.ceil(RUNDE - s)} Sekunden.`);
+    if (dabei && !Z && s >= SPIEL && !abgerechnet) abrechnen();
+  }
+  requestAnimationFrame(takt);
+}
+/* Mit dem Online-Dienst wird erst gesprochen, wenn jemand auf „Mitwaschen“ klickt */
+async function verbinde() {
+  if (netz) return true;
+  try { netz = FIREBASE ? await Promise.race([netzFirebase(FIREBASE), new Promise((_, nein) => setTimeout(nein, 9000))]) : location.hostname === 'localhost' ? netzTabs() : netzAllein(); } catch { netz = netzAllein(); }
+  if (netz.art === 'online' && navigator.locks) { // derselbe Spieler soll nicht in zwei Tabs klicken
+    const frei = await new Promise(ok => navigator.locks.request('schleudergang', { ifAvailable: true }, l => { ok(!!l); return l ? new Promise(() => {}) : null; }));
+    if (!frei) { netz = null; $('mitmachen').hidden = true; setze($('hinweis'), 'Du spielst schon in einem anderen Tab. Schließ ihn und lade diese Seite neu.'); return false; }
+  }
+  neueRunde(); if (netz.art === 'online') await new Promise(ok => setTimeout(ok, 700)); // kurz warten, bis die Mitspieler da sind
+  if (netz.art === 'allein') ruf('Keine Verbindung. Du übst gegen Bots.', true);
+  return true;
+}
+if (location.hostname === 'localhost' && !FIREBASE) verbinde();
+if (location.hostname === 'localhost') window.__t = { get Z() { return Z; }, set Z(v) { Z = v; }, liste, streich, kaufe, klick, sek, proSek, preis, get netz() { return netz; }, get ereignisse() { return ereignisse; }, get zielId() { return zielId; }, set zielId(v) { zielId = v; eigeneWahl = true; }, WAREN, rechne };
+requestAnimationFrame(takt);
+</script>
+</body>
+</html>
