@@ -40,6 +40,8 @@
   .tafel button { pointer-events: auto; }
   #start { justify-content: flex-start; }
   #start .zettel { margin-top: auto; }
+  .online { pointer-events: auto; font-size: 16px; font-weight: 800; color: var(--creme); background: var(--rot); border: 3px solid var(--tinte); border-radius: 999px; padding: 10px 20px; text-decoration: none; }
+  .online:focus-visible { outline: 4px solid var(--gelb); outline-offset: 3px; }
 
   h1 { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.8vh, 16px); font-size: clamp(34px, min(11vw, 8.6vh), 84px); line-height: 1; }
   .leine { display: flex; gap: .09em; border-top: 4px solid var(--tinte); padding: 0 .35em; }
@@ -59,7 +61,7 @@
   .reihe button { height: 54px; padding: 0 26px; font-size: 19px; }
   #nochmal { background: var(--rot); color: var(--creme); }
   @media (max-width: 760px) { #ruf { top: calc(max(14px, env(safe-area-inset-top)) + 84px); max-width: 92vw; } }
-  @media (max-height: 460px) { h1 { flex-direction: row; gap: 12px; font-size: 4.1vw; } .tafel { padding: 18px 20px; } #start { padding-left: max(20px, env(safe-area-inset-left)); } #start .zettel { align-self: flex-start; max-width: 32vw; padding: 10px 14px; font-size: 14px; } #start .klein { display: none; } #ende { gap: 10px; } }
+  @media (max-height: 460px) { h1 { flex-direction: row; gap: 12px; font-size: 4.1vw; } .tafel { padding: 18px 20px; } #start { padding-left: max(20px, env(safe-area-inset-left)); } #start .zettel { align-self: flex-start; max-width: 32vw; padding: 10px 14px; font-size: 14px; } #start .klein { display: none; } #start .online { position: absolute; right: 20px; bottom: 18px; font-size: 14px; } #ende { gap: 10px; } }
   @media (prefers-reduced-motion: reduce) { .leine span { animation: none; } #ruf { transition: none; } }
 </style>
 </head>
@@ -77,6 +79,7 @@
   <h1 aria-label="Die andere Socke"></h1>
   <p class="zettel"><b>Halten</b> und am Faden schwingen.<br><b>Loslassen</b> und fliegen.<br>Irgendwo da vorn hängt die zweite Socke.</p>
   <p class="klein">Finger, Maus oder Leertaste</p>
+  <a class="online" href="schleudergang/">Online gegen andere: Schleudergang</a>
 </section>
 
 <section id="ende" class="tafel" hidden>
@@ -348,7 +351,7 @@ addEventListener('pointerup', hoch); addEventListener('pointercancel', hoch); ad
 addEventListener('contextmenu', e => e.preventDefault());
 const TASTEN = ['Space', 'ArrowUp', 'Enter'];
 addEventListener('keydown', e => {
-  if (!TASTEN.includes(e.code) || e.target.tagName === 'BUTTON') return;
+  if (!TASTEN.includes(e.code) || ['BUTTON', 'A'].includes(e.target.tagName)) return;
   e.preventDefault(); if (!e.repeat) runter();
 });
 addEventListener('keyup', e => { if (TASTEN.includes(e.code)) hoch(); });
