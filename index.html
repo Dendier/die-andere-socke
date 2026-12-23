@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Die andere Socke</title>
+<meta name="description" content="Eine verlorene Socke schwingt über den Kanal und sucht die zweite. Ein kleines Spiel mit einem einzigen Knopf.">
+<meta property="og:title" content="Die andere Socke">
+<meta property="og:description" content="Halten, schwingen, loslassen. Wie weit kommt deine Socke?">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://luisguni.de/">
+<meta name="theme-color" content="#8ccbd3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M18 5h22v28c0 5 18 5 18 17 0 7-5 9-11 9H27c-9 0-11-8-9-17z' fill='%23d9273f' stroke='%232a1b3d' stroke-width='4'/%3E%3Cpath d='M18 15h22M18 26h22' stroke='%23fff3dc' stroke-width='6'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --tinte: #2a1b3d; --creme: #fff3dc; --rot: #d9273f; --gelb: #f7bd3b; --blau: #17525a;
+    --rund: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #8ccbd3; color: var(--tinte); font-family: var(--rund); overscroll-behavior: none; }
+  body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+
+  #anzeige { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); pointer-events: none; }
+  #meter { font-size: clamp(34px, 6vmin, 56px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--creme); -webkit-text-stroke: 7px var(--tinte); paint-order: stroke fill; }
+  #knoepfe { display: flex; gap: 4px; margin-top: 10px; }
+  #knoepfe i { width: 11px; height: 11px; border-radius: 50%; background: rgba(42,27,61,.28); }
+  #knoepfe i.an { background: var(--gelb); box-shadow: 0 0 0 2px var(--tinte); }
+  #knoepfe.voll i { background: #d8f6ff; box-shadow: 0 0 0 2px var(--tinte); }
+
+  button { font: inherit; font-weight: 800; color: var(--tinte); border: 3px solid var(--tinte); background: var(--creme); border-radius: 999px; cursor: pointer; }
+  button:focus-visible { outline: 4px solid var(--gelb); outline-offset: 3px; }
+  #ton { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); height: 44px; padding: 0 16px; font-size: 15px; }
+
+  #ruf { position: absolute; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translate(-50%, -10px); width: max-content; max-width: min(92vw, calc(100vw - 340px)); padding: 9px 18px; border-radius: 16px; background: var(--tinte); color: var(--creme); font-size: clamp(17px, 3vmin, 24px); font-weight: 800; text-align: center; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  #ruf.da { opacity: 1; transform: translate(-50%, 0); }
+
+  .tafel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 3vh, 26px); padding: 70px 20px 30px; text-align: center; pointer-events: none; }
+  .tafel[hidden] { display: none; }
+  .tafel button { pointer-events: auto; }
+  #start { justify-content: flex-start; }
+  #start .zettel { margin-top: auto; }
+
+  h1 { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.8vh, 16px); font-size: clamp(34px, min(11vw, 8.6vh), 84px); line-height: 1; }
+  .leine { display: flex; gap: .09em; border-top: 4px solid var(--tinte); padding: 0 .35em; }
+  .leine span { display: grid; place-items: center; width: .96em; height: 1.12em; margin-top: -3px; font-weight: 900; border-radius: 0 0 .14em .14em; transform-origin: 50% 0; animation: wehen 2.6s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.37s); position: relative; }
+  .leine span::before { content: ""; position: absolute; top: -.1em; width: .11em; height: .27em; border-radius: 3px; background: var(--gelb); border: 2px solid var(--tinte); }
+  .leine span:nth-child(4n+1) { background: var(--rot); color: var(--creme); }
+  .leine span:nth-child(4n+2) { background: var(--creme); color: var(--tinte); }
+  .leine span:nth-child(4n+3) { background: var(--blau); color: var(--creme); }
+  .leine span:nth-child(4n) { background: var(--gelb); color: var(--tinte); }
+  @keyframes wehen { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+
+  .zettel { background: var(--creme); border: 3px solid var(--tinte); border-radius: 18px; padding: 16px 22px; max-width: 430px; font-size: clamp(16px, 2.4vmin, 20px); line-height: 1.4; font-weight: 600; text-wrap: balance; }
+  .zettel b { font-weight: 900; }
+  .klein { font-size: 13px; font-weight: 600; color: var(--creme); background: rgba(42,27,61,.72); border-radius: 10px; padding: 5px 12px; }
+  #ergebnis { font-size: clamp(60px, 14vmin, 120px); font-weight: 900; line-height: 1; color: var(--creme); -webkit-text-stroke: 12px var(--tinte); paint-order: stroke fill; font-variant-numeric: tabular-nums; }
+  .reihe { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .reihe button { height: 54px; padding: 0 26px; font-size: 19px; }
+  #nochmal { background: var(--rot); color: var(--creme); }
+  @media (max-width: 760px) { #ruf { top: calc(max(14px, env(safe-area-inset-top)) + 84px); max-width: 92vw; } }
+  @media (max-height: 460px) { h1 { flex-direction: row; gap: 12px; font-size: 4.1vw; } .tafel { padding: 18px 20px; } #start { padding-left: max(20px, env(safe-area-inset-left)); } #start .zettel { align-self: flex-start; max-width: 32vw; padding: 10px 14px; font-size: 14px; } #start .klein { display: none; } #ende { gap: 10px; } }
+  @media (prefers-reduced-motion: reduce) { .leine span { animation: none; } #ruf { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="bild" aria-label="Spielfläche: gedrückt halten zum Schwingen, loslassen zum Fliegen"></canvas>
+
+<div id="anzeige" hidden>
+  <div id="meter">0 m</div>
+  <div id="knoepfe" aria-hidden="true"></div>
+</div>
+<button id="ton" type="button">Ton an</button>
+<div id="ruf" role="status"></div>
+
+<section id="start" class="tafel">
+  <h1 aria-label="Die andere Socke"></h1>
+  <p class="zettel"><b>Halten</b> und am Faden schwingen.<br><b>Loslassen</b> und fliegen.<br>Irgendwo da vorn hängt die zweite Socke.</p>
+  <p class="klein">Finger, Maus oder Leertaste</p>
+</section>
+
+<section id="ende" class="tafel" hidden>
+  <div id="ergebnis">0 m</div>
+  <p class="zettel" id="spruch"></p>
+  <div class="reihe">
+    <button id="nochmal" type="button">Nochmal</button>
+    <button id="teilen" type="button">Freunde herausfordern</button>
+  </div>
+</section>
+<noscript><p style="position:absolute;inset:40% 0 auto;text-align:center">Für das Spiel muss JavaScript eingeschaltet sein.</p></noscript>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('bild'), c = cv.getContext('2d');
+const TAU = Math.PI * 2, M = 20, WASSER = 700, SCHWERKRAFT = 1450;
+const TINTE = '#2a1b3d', CREME = '#fff3dc', ROT = '#d9273f', GELB = '#f7bd3b';
+const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
+const misch = (a, b, t) => a + (b - a) * t;
+const zufall = (a, b) => a + Math.random() * (b - a);
+const wuerfel = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const merke = {
+  lies(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  schreib(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+
+/* Titel auf die Leine hängen */
+let n = 0;
+for (const wort of ['DIE', 'ANDERE', 'SOCKE']) {
+  const z = document.createElement('div'); z.className = 'leine'; z.setAttribute('aria-hidden', 'true');
+  for (const b of wort) { const s = document.createElement('span'); s.textContent = b; s.style.setProperty('--n', n++); z.append(s); }
+  document.querySelector('h1').append(z);
+}
+for (let i = 0; i < 10; i++) $('knoepfe').append(document.createElement('i'));
+
+/* Bildgröße: im Hochformat kommen Himmel oben und Wasser unten dazu */
+let W = 1280, H = 720, oben = 0, mass = 1;
+function groesse() {
+  const b = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(b * d); cv.height = Math.round(h * d);
+  H = Math.max(740, 620 * h / b); W = H * b / h; oben = -(H - 740) * 0.62;
+  mass = cv.height / H;
+}
+addEventListener('resize', groesse); groesse();
+
+/* Ton */
+let ac = null, stumm = merke.lies('socke-stumm', '0') === '1';
+const tonText = () => { $('ton').textContent = stumm ? 'Ton aus' : 'Ton an'; $('ton').setAttribute('aria-pressed', String(!stumm)); };
+tonText();
+function tonBereit() {
+  if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); }
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+function klang(f1, f2, dauer, art = 'triangle', laut = 0.16, spaeter = 0) {
+  if (stumm || !ac) return;
+  const t = ac.currentTime + spaeter, o = ac.createOscillator(), g = ac.createGain();
+  o.type = art; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dauer);
+  g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dauer);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dauer);
+}
+function rauschen(dauer, von, bis, laut) {
+  if (stumm || !ac) return;
+  const l = Math.floor(ac.sampleRate * dauer), p = ac.createBuffer(1, l, ac.sampleRate), d = p.getChannelData(0);
+  for (let i = 0; i < l; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / l);
+  const q = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
+  q.buffer = p; f.type = 'lowpass'; f.frequency.setValueAtTime(von, t); f.frequency.exponentialRampToValueAtTime(bis, t + dauer);
+  g.gain.value = laut; q.connect(f).connect(g).connect(ac.destination); q.start();
+}
+const TONLEITER = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+
+/* Spielzustand */
+let zustand = 'start', gedrueckt = false, zeit = 0, endeZeit = 0, startZeit = 0;
+let s, haken, knoepfe, boote, moewen, teilchen, spur, partner, kamX, kamY, meter, sammlung, blase, wackeln, naechstesBoot, gezeigt;
+let rekord = +merke.lies('socke-rekord', 0) || 0;
+
+function neu() {
+  haken = [{ x: 0, y: 190 }]; knoepfe = []; boote = []; moewen = []; teilchen = []; spur = [];
+  s = { x: -168, y: 426, vx: 0, vy: 0, seil: null, L: 0, w: 0, dreh: 0, winkelSumme: 0, letzter: 0, blinzeln: 2 };
+  s.seil = haken[0]; s.L = Math.hypot(s.x, s.y - 190); s.letzter = Math.atan2(s.y - 190, s.x);
+  partner = { ziele: [250, 500, 750, 1000], x: 250 * M, y: 0, vx: 0, vy: 0, art: 'haengt', dreh: 0 };
+  kamX = s.x - W * 0.3; kamY = 0; meter = 0; sammlung = 0; blase = false; wackeln = 0; naechstesBoot = 1300; gezeigt = -1;
+  erzeuge(); zeigeKnoepfe();
+}
+function erzeuge() {
+  while (haken[haken.length - 1].x < s.x + W + 900) {
+    const v = haken[haken.length - 1], schwer = stufe(v.x / M);
+    const h = { x: v.x + misch(270, 455, schwer) + zufall(-25, 45), y: klemm(v.y + zufall(-90, 90) * (1 + schwer * 0.4), 130, misch(240, 330, schwer)) };
+    h.lose = v.x / M > 150 && !v.lose && Math.random() < 0.12 + schwer * 0.3; h.rest = misch(1.25, 0.85, klemm(schwer, 0, 1));
+    haken.push(h);
+    if (Math.random() < 0.72) {
+      const tief = Math.random() < 0.5, mx = tief ? h.x : (v.x + h.x) / 2, my = tief ? h.y + 225 : 320;
+      for (let i = -1; i <= 1; i++) knoepfe.push({ x: mx + i * 46, y: my - Math.abs(i) * (tief ? 14 : -14), f: Math.floor(Math.random() * 3) });
+    }
+    if (h.x / M > 300 && Math.random() < 0.14 + schwer * 0.2) moewen.push({ x: h.x + 170, y: zufall(330, 470), p: zufall(0, 6), weg: 0 });
+    if (h.x > naechstesBoot) { boote.push({ x: h.x + 100, druck: 0, f: Math.floor(Math.random() * 3) }); naechstesBoot = h.x + zufall(1500, 2500); }
+  }
+  const alt = s.x - W - 500;
+  while (haken.length > 3 && haken[1].x < alt) haken.shift();
+  knoepfe = knoepfe.filter(k => k.x > alt); boote = boote.filter(b => b.x > alt); moewen = moewen.filter(m => m.x > alt);
+}
+const stufe = m => klemm(m / 1000, 0, 1) + klemm((m - 1000) / 3000, 0, 1) * 0.5; // 0 am Anfang, 1 bei 1000 m, höchstens 1,5
+function ziel() {
+  let best = null, wert = 1e9; const reichweite = misch(430, 335, stufe(meter));
+  for (const h of haken) {
+    const d = Math.hypot(h.x - s.x, h.y - s.y);
+    if (d > reichweite || h.weg || h.y > s.y - 10 || h.x < s.x - 60) continue;
+    const w = Math.hypot(h.x - s.x - 170, h.y - s.y + 170);
+    if (w < wert) { wert = w; best = h; }
+  }
+  return best;
+}
+function anhaengen(h) {
+  s.seil = h; s.L = Math.max(90, Math.hypot(h.x - s.x, h.y - s.y)); s.winkelSumme = 0;
+  s.letzter = Math.atan2(s.y - h.y, s.x - h.x);
+  klang(260, 520, 0.12, 'triangle', 0.14);
+}
+function abloesen() {
+  if (!s.seil) return;
+  s.w = klemm((s.vx) / 130, -7, 7); s.seil = null;
+  klang(420, 760, 0.1, 'sine', 0.09);
+}
+function ruf(text, ms = 1500) {
+  const r = $('ruf'); r.textContent = text; r.classList.add('da');
+  clearTimeout(ruf.t); ruf.t = setTimeout(() => r.classList.remove('da'), ms);
+}
+function zeigeKnoepfe() {
+  $('knoepfe').classList.toggle('voll', blase);
+  [...$('knoepfe').children].forEach((e, i) => e.classList.toggle('an', !blase && i < sammlung));
+}
+function spritz(x, y, anzahl, farben, kraft) {
+  for (let i = 0; i < anzahl; i++) {
+    const a = zufall(-Math.PI, 0), v = zufall(0.3, 1) * kraft;
+    teilchen.push({ x, y, vx: Math.cos(a) * v * 0.7, vy: Math.sin(a) * v, r: zufall(3, 9), t: zufall(0.5, 1.1), f: farben[i % farben.length] });
+  }
+}
+function fluesterwind() {
+  partner.art = 'flieht'; partner.vx = 700; partner.vy = -380;
+  ruf(['Huch, eine Windböe!', 'Weg ist sie. Schon wieder.', 'So knapp! Dann eben weiter.'][3 - partner.ziele.length] || 'Huch!');
+  partner.ziele.shift(); klang(700, 240, 0.4, 'sine', 0.12);
+}
+
+function schritt(dt) {
+  zeit += dt;
+  if (zustand === 'start') { // Socke baumelt nur
+    const h = s.seil, a = Math.PI / 2 + 0.62 * Math.cos(zeit * 2.3);
+    const nx = h.x + Math.cos(a) * s.L, ny = h.y + Math.sin(a) * s.L;
+    s.vx = (nx - s.x) / dt; s.vy = (ny - s.y) / dt; s.x = nx; s.y = ny;
+    s.dreh = a - Math.PI / 2; kamX = -W * 0.5; return;
+  }
+  // Boote, Möwen und Teilchen laufen auch nach dem Platsch weiter
+  for (const b of boote) { b.x -= 26 * dt; b.druck = Math.max(0, b.druck - dt * 3); }
+  for (const m of moewen) { if (m.weg) { m.y -= 420 * dt; m.x += 260 * dt; } else m.x -= 55 * dt; }
+  for (const t of teilchen) { t.t -= dt; t.vy += 1100 * dt; t.x += t.vx * dt; t.y += t.vy * dt; }
+  teilchen = teilchen.filter(t => t.t > 0);
+  wackeln = Math.max(0, wackeln - dt * 2.5);
+  if (zustand === 'ende') { endeZeit += dt; return; }
+
+  if (gedrueckt && !s.seil) { const h = ziel(); if (h) anhaengen(h); }
+  s.vy += SCHWERKRAFT * dt;
+  if (s.seil) {
+    const h = s.seil;
+    // Faden zieht sanft ein und hält die Socke über Wasser
+    const max = WASSER - 70 - h.y;
+    s.L = Math.max(160, s.L - (s.L > max ? misch(420, 130, klemm(stufe(meter), 0, 1)) : 70) * dt);
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    let dx = s.x - h.x, dy = s.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (d > s.L) {
+      dx /= d; dy /= d; s.x = h.x + dx * s.L; s.y = h.y + dy * s.L;
+      const r = s.vx * dx + s.vy * dy;
+      if (r > 0) { s.vx -= r * dx; s.vy -= r * dy; }
+      const tx = dy, ty = -dx, vt = s.vx * tx + s.vy * ty; // tx zeigt unten nach rechts
+      if (vt > 0 && vt < 700 && dy > 0) { s.vx += tx * 330 * dt; s.vy += ty * 330 * dt; }
+    }
+    if (h.lose && (h.rest -= dt) <= 0) { h.weg = true; spritz(h.x, h.y, 9, [ROT, CREME], 320); klang(1200, 200, 0.12, 'square', 0.07); ruf('Knacks! Rot hält nicht lange.', 1100); }
+    const a = Math.atan2(s.y - h.y, s.x - h.x);
+    let da = a - s.letzter; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
+    s.winkelSumme += da; s.letzter = a;
+    if (Math.abs(s.winkelSumme) > TAU && !h.looping) { h.looping = true; ruf('Looping! +3 Knöpfe'); for (let i = 0; i < 3; i++) sammeln(); }
+    let ds = a - Math.PI / 2 - s.dreh; ds = Math.atan2(Math.sin(ds), Math.cos(ds)); s.dreh += ds * Math.min(1, dt * 16);
+    if (h.weg) abloesen();
+  } else {
+    s.x += s.vx * dt; s.y += s.vy * dt; s.dreh += s.w * dt; s.w *= 1 - 0.7 * dt;
+  }
+  const v = Math.hypot(s.vx, s.vy); if (v > 1150) { s.vx *= 1150 / v; s.vy *= 1150 / v; }
+
+  for (const k of knoepfe) if (!k.weg && Math.hypot(k.x - s.x, k.y - s.y) < 48) { k.weg = true; spritz(k.x, k.y, 5, [GELB, CREME], 220); sammeln(); }
+  for (const b of boote) if (s.vy > 0 && Math.abs(b.x - s.x) < 100 && s.y > 566 && s.y < 640) {
+    abloesen(); s.y = 566; s.vy = -930; s.vx = Math.max(s.vx, 400); b.druck = 1; klang(160, 640, 0.25, 'square', 0.07); ruf('Boing!', 700);
+  }
+  for (const m of moewen) if (!m.weg && Math.hypot(m.x - s.x, m.y + Math.sin(zeit * 2 + m.p) * 22 - s.y) < 46) {
+    m.weg = 1; s.seil = null; s.vx *= 0.55; s.vy = -520; s.w = -9; wackeln = 0.6;
+    spritz(m.x, m.y, 8, ['#ffffff', '#dfe8ee'], 260); klang(900, 420, 0.22, 'sawtooth', 0.07); ruf('Möwe!', 800);
+  }
+
+  partnerSchritt(dt);
+  spur.push({ x: s.x, y: s.y, d: s.dreh }); if (spur.length > 40) spur.shift();
+  meter = Math.max(meter, Math.floor(Math.max(0, s.x) / M));
+  erzeuge();
+  kamX = misch(kamX, s.x - W * (W < 800 ? 0.27 : 0.33) + s.vx * 0.05, 1 - Math.exp(-dt * 7));
+  kamY = misch(kamY, Math.min(0, s.y - 130 + Math.min(0, oben * -0.6)), 1 - Math.exp(-dt * 5));
+
+  if (s.y > WASSER - 6) {
+    if (blase) {
+      blase = false; sammlung = 0; zeigeKnoepfe(); abloesen(); s.y = WASSER - 10; s.vy = -1050; s.vx = Math.max(s.vx, 460);
+      spritz(s.x, WASSER, 18, ['#d8f6ff', '#ffffff'], 520); klang(300, 900, 0.3, 'sine', 0.18); ruf('Blubb! Die Seifenblase hat dich gerettet.');
+    } else platsch();
+  }
+}
+function sammeln() {
+  if (blase) return;
+  klang(TONLEITER[sammlung], TONLEITER[sammlung], 0.18, 'triangle', 0.13);
+  if (++sammlung >= 10) { blase = true; ruf('Seifenblase! Einmal darfst du reinfallen.', 2000); klang(880, 1760, 0.35, 'sine', 0.13, 0.1); }
+  zeigeKnoepfe();
+}
+function partnerSchritt(dt) {
+  const p = partner;
+  if (p.art === 'haengt') {
+    p.x = p.ziele[0] * M; p.y = leineBei(p.x) + 52; p.dreh = Math.sin(zeit * 2) * 0.12;
+    if (p.ziele.length > 1) { if (s.x > p.x - 250) fluesterwind(); }
+    else if (s.x > p.x - 60) {
+      p.art = 'dabei'; ruf('Gefunden! Endlich wieder ein Paar.', 3200);
+      spritz(p.x, p.y, 60, [ROT, GELB, CREME, '#5fb7b0'], 780);
+      [523, 659, 784, 1047, 1319].forEach((f, i) => klang(f, f, 0.35, 'triangle', 0.14, i * 0.1));
+    }
+  } else if (p.art === 'flieht') {
+    p.vy -= 60 * dt; p.x += p.vx * dt; p.y += (p.vy + Math.sin(zeit * 9) * 160) * dt; p.dreh += 5 * dt;
+    if (p.x > kamX + W + 200) p.art = 'haengt';
+  }
+}
+const SPRUECHE = [
+  [40, 'Das war eher Handwäsche als Abenteuer.'],
+  [120, 'Nass, aber motiviert. Die andere Socke hat kurz gewunken.'],
+  [250, 'Du bist schon weiter als die meisten Socken in der Trommel.'],
+  [500, 'Da vorn hing sie doch! Der Wind ist nicht auf deiner Seite.'],
+  [1000, 'Fast ein Paar. Bei 1000 m hört der Wind auf.'],
+  [Infinity, 'Ihr seid wieder ein Paar. Nass, aber zusammen.']
+];
+function platsch() {
+  zustand = 'ende'; endeZeit = 0; s.seil = null; wackeln = ruhig ? 0 : 0.8;
+  spritz(s.x, WASSER, 46, ['#d8f6ff', '#8fd0d6', '#ffffff'], 760);
+  rauschen(0.55, 2400, 260, 0.32);
+  const neuerRekord = meter > rekord, alt = rekord;
+  if (neuerRekord) { rekord = meter; merke.schreib('socke-rekord', rekord); }
+  $('ergebnis').textContent = meter + ' m';
+  $('spruch').textContent = SPRUECHE.find(e => meter < e[0])[1] + (neuerRekord && alt ? ' Neuer Rekord!' : rekord > meter ? ` Dein Rekord: ${rekord} m.` : '');
+  setTimeout(() => { if (zustand === 'ende') { $('ende').hidden = false; $('anzeige').hidden = true; } }, 550);
+}
+function los() {
+  if (zustand === 'ende') neu();
+  zustand = 'spiel'; startZeit = zeit; $('start').hidden = true; $('ende').hidden = true; $('anzeige').hidden = false;
+  s.vx = Math.max(s.vx, 260);
+}
+
+/* Eingabe */
+function runter() {
+  tonBereit(); if (gedrueckt) return;
+  if (zustand === 'ende' && endeZeit < 0.7) return;
+  gedrueckt = true; if (zustand !== 'spiel') los();
+}
+function hoch() { if (!gedrueckt) return; gedrueckt = false; if (zustand !== 'spiel') return;
+  if (s.seil === haken[0] && zeit - startZeit < 0.25) { ruf('Gedrückt halten, dann loslassen!'); return; } // kurzes Antippen am Start verzeihen
+  abloesen();
+}
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button === 0) runter(); });
+addEventListener('pointerup', hoch); addEventListener('pointercancel', hoch); addEventListener('blur', hoch);
+addEventListener('contextmenu', e => e.preventDefault());
+const TASTEN = ['Space', 'ArrowUp', 'Enter'];
+addEventListener('keydown', e => {
+  if (!TASTEN.includes(e.code) || e.target.tagName === 'BUTTON') return;
+  e.preventDefault(); if (!e.repeat) runter();
+});
+addEventListener('keyup', e => { if (TASTEN.includes(e.code)) hoch(); });
+$('ton').addEventListener('click', () => { stumm = !stumm; merke.schreib('socke-stumm', stumm ? '1' : '0'); tonText(); tonBereit(); klang(660, 880, 0.12); $('ton').blur(); });
+$('nochmal').addEventListener('click', () => { tonBereit(); $('nochmal').blur(); los(); });
+$('teilen').addEventListener('click', async () => {
+  const text = `Meine Socke kam ${meter} m weit. Schaffst du mehr?`, url = 'https://luisguni.de/';
+  try {
+    if (navigator.share) await navigator.share({ text, url });
+    else { await navigator.clipboard.writeText(text + ' ' + url); ruf('Kopiert. Jetzt nur noch einfügen.'); }
+  } catch (e) { if (e.name !== 'AbortError') ruf('Teilen klappt hier nicht. Schick einfach luisguni.de.', 2500); }
+});
+
+/* ---------- Zeichnen ---------- */
+const TAGE = [ // oben, Horizont, Dunst, Dunst-Stärke, Wasser, Nacht
+  { o: [126, 200, 214], u: [255, 228, 190], d: [214, 232, 224], a: 0.30, w: [30, 104, 112], n: 0 },
+  { o: [240, 142, 98], u: [255, 214, 130], d: [250, 176, 120], a: 0.38, w: [112, 62, 84], n: 0.35 },
+  { o: [28, 30, 74], u: [96, 74, 132], d: [36, 36, 86], a: 0.62, w: [18, 28, 62], n: 1 }
+];
+function tageszeit() {
+  const t = (meter / 500) % 3, i = Math.floor(t), a = TAGE[i], b = TAGE[(i + 1) % 3], m = klemm((t - i - 0.4) / 0.6, 0, 1);
+  const f = (p, q) => p.map((v, k) => Math.round(misch(v, q[k], m)));
+  return { o: f(a.o, b.o), u: f(a.u, b.u), d: f(a.d, b.d), a: misch(a.a, b.a, m), w: f(a.w, b.w), n: misch(a.n, b.n, m) };
+}
+const rgb = (f, a = 1) => `rgba(${f[0]},${f[1]},${f[2]},${a})`;
+const PUTZ = ['#d96b4c', '#e6a63c', '#dd8f98', '#5d9c8d', '#7f8fc4', '#e9c877', '#b75d78'];
+function haeuser(tiefe, breite, saat, licht) {
+  const ox = kamX * tiefe, erstes = Math.floor(ox / breite) - 1, letztes = Math.ceil((ox + W) / breite) + 1;
+  for (let i = erstes; i <= letztes; i++) {
+    const r = k => wuerfel(i * 13 + k * 7 + saat), x = i * breite - ox, b = breite + 1;
+    const dach = 60 + r(1) * 230 + (saat ? -90 : 0), farbe = PUTZ[Math.floor(r(2) * PUTZ.length)];
+    if (!licht) {
+      c.fillStyle = farbe; c.fillRect(x, dach, b, WASSER - dach);
+      c.fillStyle = 'rgba(42,27,61,.16)'; c.fillRect(x + b - 14, dach, 14, WASSER - dach);
+      c.fillStyle = '#9c4a3c';
+      if (r(3) < 0.5) { c.beginPath(); c.moveTo(x - 8, dach); c.lineTo(x + b / 2, dach - 58); c.lineTo(x + b + 8, dach); c.fill(); }
+      else { c.fillRect(x - 6, dach - 14, b + 12, 16); c.fillRect(x + b * 0.65, dach - 50, 22, 40); }
+      c.fillStyle = 'rgba(42,27,61,.28)'; c.fillRect(x, WASSER - 26, b, 26);
+    }
+    const sp = Math.floor(b / 76), ab = b / sp;
+    for (let y = dach + 38, z = 0; y < WASSER - 100; y += 104, z++) for (let q = 0; q < sp; q++) {
+      const fx = x + ab * (q + 0.5) - 15, an = wuerfel(i * 31 + z * 5 + q * 17 + saat) < 0.55;
+      if (licht) { if (an) { c.fillStyle = '#ffd978'; c.fillRect(fx, y, 30, 48); } continue; }
+      c.fillStyle = r(5) < 0.5 ? '#3f7a6c' : '#8a4a55'; c.fillRect(fx - 13, y - 1, 12, 50); c.fillRect(fx + 31, y - 1, 12, 50);
+      c.fillStyle = '#4d5f78'; c.fillRect(fx, y, 30, 48);
+      c.fillStyle = CREME; c.fillRect(fx + 13.5, y, 3, 48); c.fillRect(fx, y + 22, 30, 3); c.fillRect(fx - 3, y + 48, 36, 5);
+    }
+  }
+}
+function bogen(a, b, t) { const my = (a.y + b.y) / 2 + 62, u = 1 - t; return { x: misch(a.x, b.x, t), y: u * u * a.y + 2 * u * t * my + t * t * b.y }; }
+function leineBei(x) {
+  for (let i = 1; i < haken.length; i++) if (haken[i].x >= x && haken[i - 1].x <= x) return bogen(haken[i - 1], haken[i], (x - haken[i - 1].x) / (haken[i].x - haken[i - 1].x)).y;
+  return 220;
+}
+const STOFF = ['#f4ead6', '#bcd9e2', '#e8b0a4', '#f0cf86', '#a9c7a5', '#c7b5dc'];
+function waesche(x, y, art, farbe, w) {
+  c.save(); c.translate(x, y); c.rotate(w); c.fillStyle = farbe; c.strokeStyle = TINTE; c.lineWidth = 2.5; c.lineJoin = 'round'; c.beginPath();
+  if (art < 0.4) { c.moveTo(-17, 0); c.lineTo(-34, 14); c.lineTo(-26, 27); c.lineTo(-18, 20); c.lineTo(-18, 60); c.lineTo(18, 60); c.lineTo(18, 20); c.lineTo(26, 27); c.lineTo(34, 14); c.lineTo(17, 0); c.quadraticCurveTo(0, 13, -17, 0); }
+  else if (art < 0.7) { c.moveTo(-19, 0); c.lineTo(19, 0); c.lineTo(23, 66); c.lineTo(5, 66); c.lineTo(0, 24); c.lineTo(-5, 66); c.lineTo(-23, 66); c.closePath(); }
+  else { c.moveTo(-28, 0); c.lineTo(28, 0); c.lineTo(27, 52); c.quadraticCurveTo(12, 46, 0, 52); c.quadraticCurveTo(-14, 58, -27, 52); c.closePath(); }
+  c.fill(); c.stroke();
+  if (art >= 0.7) { c.fillStyle = 'rgba(42,27,61,.16)'; c.fillRect(-27, 32, 54, 8); }
+  c.restore();
+}
+function sockePfad() {
+  c.beginPath(); c.moveTo(-15, -34); c.lineTo(15, -34); c.lineTo(15, 0);
+  c.bezierCurveTo(16, 10, 42, 6, 42, 22); c.bezierCurveTo(42, 34, 32, 35, 24, 35); c.lineTo(0, 35);
+  c.bezierCurveTo(-17, 35, -18, 20, -15, 4); c.closePath();
+}
+function socke(x, y, dreh, spiegel, blick, mund) {
+  c.save(); c.translate(x, y); c.rotate(dreh); if (spiegel) c.scale(-1, 1);
+  sockePfad(); c.fillStyle = ROT; c.fill(); c.save(); c.clip();
+  c.fillStyle = CREME; c.fillRect(-20, -36, 40, 9); c.fillRect(-20, 5, 34, 7); c.fillRect(-20, 17, 26, 6);
+  c.fillStyle = GELB; c.beginPath(); c.arc(42, 24, 15, 0, TAU); c.fill(); c.beginPath(); c.arc(-14, 36, 13, 0, TAU); c.fill();
+  c.restore(); sockePfad(); c.strokeStyle = TINTE; c.lineWidth = 4; c.lineJoin = 'round'; c.stroke();
+  const zu = !mund && (zeit % 3.7) < 0.12;
+  for (const ex of [-4, 9]) {
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex, -15, 7, zu ? 1.5 : 8, 0, 0, TAU); c.fill(); c.lineWidth = 2; c.stroke();
+    if (!zu) { c.fillStyle = TINTE; c.beginPath(); c.arc(ex + klemm(blick[0], -1, 1) * 2.6, -15 + klemm(blick[1], -1, 1) * 3, 3.3, 0, TAU); c.fill(); }
+  }
+  c.beginPath(); if (mund) { c.fillStyle = TINTE; c.ellipse(3, 0, 4, 5, 0, 0, TAU); c.fill(); } else { c.lineWidth = 2.6; c.arc(3, -5, 5, 0.3, Math.PI - 0.3); c.stroke(); }
+  c.restore();
+}
+function boot(b) {
+  const y = WASSER + 6 + Math.sin(zeit * 1.6 + b.f) * 4 + b.druck * 14, f = ['#3f7a6c', '#8a3f5c', '#38598c'][b.f];
+  c.lineWidth = 4; c.strokeStyle = TINTE; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(b.x - 66, y - 92); c.lineTo(b.x - 66, y - 8); c.moveTo(b.x + 66, y - 92); c.lineTo(b.x + 66, y - 8); c.stroke();
+  c.beginPath(); c.moveTo(b.x - 122, y - 30); c.quadraticCurveTo(b.x, y - 2, b.x + 122, y - 34); c.quadraticCurveTo(b.x + 92, y + 26, b.x + 50, y + 26); c.lineTo(b.x - 60, y + 26); c.quadraticCurveTo(b.x - 104, y + 22, b.x - 122, y - 30); c.closePath();
+  c.fillStyle = f; c.fill(); c.stroke();
+  for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? CREME : ROT; c.fillRect(b.x - 90 + i * 30, y - 116 + b.druck * 12, 30, 26); c.beginPath(); c.arc(b.x - 75 + i * 30, y - 90 + b.druck * 12, 15, 0, Math.PI); c.fill(); }
+  c.strokeRect(b.x - 90, y - 116 + b.druck * 12, 180, 26);
+}
+function moewe(m) {
+  const y = m.y + Math.sin(zeit * 2 + m.p) * 22, fl = Math.sin(zeit * 9 + m.p) * 18;
+  c.save(); c.translate(m.x, y); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = TINTE; c.lineWidth = 3;
+  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, 0, 25, 13, 0, 0, TAU); c.fill(); c.stroke();
+  c.beginPath(); c.arc(-22, -8, 10, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = GELB; c.beginPath(); c.moveTo(-31, -10); c.lineTo(-46, -5); c.lineTo(-31, -3); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = TINTE; c.beginPath(); c.arc(-25, -10, 2.2, 0, TAU); c.fill();
+  c.fillStyle = '#c4d0da'; c.beginPath(); c.moveTo(-8, -4); c.quadraticCurveTo(6, -30 - fl, 30, -22 - fl); c.quadraticCurveTo(20, -4, 10, 0); c.closePath(); c.fill(); c.stroke();
+  c.restore();
+}
+function male() {
+  const T = tageszeit(), wx = ruhig ? 0 : Math.sin(zeit * 70) * wackeln * 9;
+  c.setTransform(mass, 0, 0, mass, wx * mass, -oben * mass);
+  const g = c.createLinearGradient(0, oben, 0, WASSER); g.addColorStop(0, rgb(T.o)); g.addColorStop(1, rgb(T.u));
+  c.fillStyle = g; c.fillRect(-20, oben, W + 40, H);
+  if (T.n > 0.5) { c.fillStyle = rgb([255, 243, 220], (T.n - 0.5) * 1.6); for (let i = 0; i < 60; i++) c.fillRect(wuerfel(i) * W, oben + wuerfel(i + 99) * (260 - oben), 3, 3); }
+  c.fillStyle = rgb(T.n > 0.6 ? [255, 243, 220] : [255, 246, 214], 0.92); c.beginPath(); c.arc(W * 0.76, misch(oben, 0, 0.4) + 120, 46, 0, TAU); c.fill();
+
+  c.save(); c.translate(0, -kamY * 0.25);
+  haeuser(0.18, 210, 50, false); c.fillStyle = rgb(T.d, Math.min(0.8, T.a + 0.34)); c.fillRect(-20, oben - 900, W + 40, WASSER - oben + 900);
+  if (T.n > 0.3) { c.globalAlpha = (T.n - 0.3) * 0.7; haeuser(0.18, 210, 50, true); c.globalAlpha = 1; }
+  c.restore();
+  c.save(); c.translate(0, -kamY * 0.55);
+  haeuser(0.42, 270, 0, false); c.fillStyle = rgb(T.d, T.a); c.fillRect(-20, oben - 900, W + 40, WASSER - oben + 900);
+  if (T.n > 0.3) { c.globalAlpha = (T.n - 0.3) * 1.3; haeuser(0.42, 270, 0, true); c.globalAlpha = 1; }
+  c.restore();
+
+  c.save(); c.translate(-kamX, -kamY);
+  // Wasser
+  c.fillStyle = rgb(T.w); c.fillRect(kamX - 20, WASSER, W + 40, H + 1200);
+  c.lineCap = 'round';
+  for (let z = 0; z < 14; z++) {
+    const y = WASSER + 14 + z * (18 + z * 3); if (y > oben + H + kamY + 20) break;
+    const lauf = 190 + z * 22, von = Math.floor((kamX - 100) / lauf);
+    c.strokeStyle = `rgba(255,243,220,${0.34 - z * 0.018})`; c.lineWidth = 3 + z * 0.3;
+    for (let i = von; i * lauf < kamX + W + 100; i++) { const x = i * lauf + wuerfel(i + z * 41) * 120 + Math.sin(zeit * 1.1 + z + i) * 12; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 24, y - 6, x + 48 + z * 3, y); c.stroke(); }
+  }
+  // Leine mit Wäsche
+  c.strokeStyle = T.n > 0.6 ? '#d9d2e6' : TINTE; c.lineWidth = 3.5;
+  c.beginPath(); c.moveTo(haken[0].x - 900, haken[0].y - 60); c.quadraticCurveTo(haken[0].x - 420, haken[0].y + 50, haken[0].x, haken[0].y);
+  for (let i = 1; i < haken.length; i++) { const a = haken[i - 1], b = haken[i]; c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + 62, b.x, b.y); }
+  c.stroke();
+  for (let i = 1; i < haken.length; i++) {
+    const a = haken[i - 1], b = haken[i]; if (b.x < kamX - 100 || a.x > kamX + W + 100) continue;
+    for (const t of [0.32, 0.68]) {
+      const r = wuerfel(Math.round(a.x) + t * 100); if (r < 0.3) continue;
+      const p = bogen(a, b, t); if (Math.abs(p.x - partner.x) < 60) continue;
+      waesche(p.x, p.y, wuerfel(r * 900), STOFF[Math.floor(wuerfel(r * 333) * STOFF.length)], Math.sin(zeit * 1.8 + r * 20) * 0.09);
+    }
+  }
+  const z = zustand === 'spiel' && !s.seil ? ziel() : null;
+  for (const h of haken) {
+    if (h.weg || h.x < kamX - 40 || h.x > kamX + W + 40) continue;
+    if (h === z || h === s.seil) { c.strokeStyle = CREME; c.lineWidth = 5; c.beginPath(); c.arc(h.x, h.y, 25 + Math.sin(zeit * 10) * 2, 0, TAU); c.stroke(); }
+    const zx = h.lose && h === s.seil ? Math.sin(zeit * 80) * 2.5 : 0; c.save(); c.translate(zx, 0);
+    c.fillStyle = h.lose ? ROT : GELB; c.strokeStyle = TINTE; c.lineWidth = 3; c.beginPath(); c.rect(h.x - 8, h.y - 18, 16, 36); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(h.x, h.y + 2); c.lineTo(h.x, h.y + 18); c.moveTo(h.x - 8, h.y - 3); c.lineTo(h.x + 8, h.y - 3); c.stroke(); c.restore();
+  }
+  for (const k of knoepfe) if (!k.weg) {
+    const y = k.y + Math.sin(zeit * 3 + k.x) * 4; c.fillStyle = [GELB, '#f2705c', '#6fd0c4'][k.f]; c.strokeStyle = TINTE; c.lineWidth = 3;
+    c.beginPath(); c.arc(k.x, y, 14, 0, TAU); c.fill(); c.stroke(); c.fillStyle = TINTE;
+    for (const [a, b] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { c.beginPath(); c.arc(k.x + a, y + b, 2, 0, TAU); c.fill(); }
+  }
+  boote.forEach(boot); moewen.forEach(moewe);
+  if (partner.art !== 'dabei') { if (partner.art === 'flieht' || partner.y) socke(partner.x, partner.y, partner.dreh, true, [1, 0], partner.art === 'flieht'); }
+  else if (zustand !== 'ende' && spur.length) { const p = spur[0]; socke(p.x - 34, p.y + 8, p.d * 0.6, true, [-1, 0], false); }
+
+  if (zustand !== 'ende') {
+    if (s.seil) {
+      const ox = s.x + Math.sin(s.dreh) * 34, oy = s.y - Math.cos(s.dreh) * 34;
+      c.strokeStyle = TINTE; c.lineWidth = 7; c.beginPath(); c.moveTo(s.seil.x, s.seil.y + 12); c.lineTo(ox, oy); c.stroke();
+      c.strokeStyle = '#ff8b7d'; c.lineWidth = 3; c.stroke();
+    }
+    const bl = s.seil || z, d = bl ? [(bl.x - s.x) / 200, (bl.y - s.y) / 200] : [s.vx / 400, s.vy / 400];
+    socke(s.x, s.y, s.dreh, false, d, !s.seil && s.vy > 420);
+    if (blase) { c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.fillStyle = 'rgba(216,246,255,.24)'; c.beginPath(); c.arc(s.x + 6, s.y, 56 + Math.sin(zeit * 5) * 2, 0, TAU); c.fill(); c.stroke(); c.lineWidth = 6; c.beginPath(); c.arc(s.x + 6, s.y, 43, 3.5, 4.3); c.stroke(); }
+  }
+  for (const t of teilchen) { c.globalAlpha = klemm(t.t * 2.5, 0, 1); c.fillStyle = t.f; c.beginPath(); c.arc(t.x, t.y, t.r, 0, TAU); c.fill(); }
+  c.globalAlpha = 1; c.restore();
+  if (meter !== gezeigt) { $('meter').textContent = meter + ' m'; gezeigt = meter; }
+}
+
+/* Takt: feste Schritte, damit es auf jedem Gerät gleich schnell läuft */
+const DT = 1 / 120; let vorher = 0, rest = 0;
+function takt(t) {
+  rest += Math.min(0.05, (t - vorher) / 1000 || 0); vorher = t;
+  while (rest >= DT) { schritt(DT); rest -= DT; }
+  male(); requestAnimationFrame(takt);
+}
+neu(); requestAnimationFrame(takt);
+
+if (location.hostname === 'localhost') window.__test = {
+  schritt, male, runter, hoch, neu, los, ziel, get s() { return s; }, get zustand() { return zustand; }, set zustand(v) { zustand = v; }, get meter() { return meter; },
+  get gedrueckt() { return gedrueckt; }, get partner() { return partner; }, get blase() { return blase; }, get W() { return W; }, get moewen() { return moewen; }, DT
+};
+})();
+</script>
+</body>
+</html>
